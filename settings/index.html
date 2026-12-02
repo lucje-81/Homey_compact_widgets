@@ -48,10 +48,27 @@
     .irow .nm small { color: #888; }
     .irow select { flex: 0 1 210px; min-width: 150px; margin-left: auto; }
     .empty { padding: 16px; text-align: center; color: #777; border: 1px dashed #ccc; border-radius: 8px; }
+    .gcard { border: 1px solid #e5e5e5; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+    .gcard .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .gcard .head .ic { flex: none; width: 34px; height: 34px; color: #333; }
+    .gcard .head .ic svg { width: 100%; height: 100%; }
+    .gcard .head .nm { flex: 1; min-width: 0; }
+    .gcard .head .nm b { display: block; }
+    .gcard .head .nm small { color: #888; }
+    .gstate { font-size: 12px; padding: 3px 8px; border-radius: 10px; background: #eee; white-space: nowrap; }
+    .gstate.open, .gstate.opening, .gstate.closing, .gstate.stopped { background: #fbe3c4; color: #8a4b00; }
+    .gstate.closed { background: #d9f0d9; color: #1d6b36; }
   </style>
 </head>
 <body>
-  <div class="tabs"><button id="tabBtnGauges" class="sel" data-t="tabGauges"></button><button id="tabBtnIcons" data-t="tabIcons"></button></div>
+  <div class="tabs"><button id="tabBtnGauges" class="sel" data-t="tabGauges"></button><button id="tabBtnIcons" data-t="tabIcons"></button><button id="tabBtnGates" data-t="tabGates"></button></div>
+  <div id="tabGates" style="display:none">
+    <h1 data-t="gatesTitle"></h1>
+    <p class="hint" data-t="gatesIntro"></p>
+    <div id="gateList"></div>
+    <div class="row"><select id="gateAdd" style="flex:1;min-width:200px"></select></div>
+    <div class="status" id="gateStatus"></div>
+  </div>
   <div id="tabIcons" style="display:none">
     <h1 data-t="iconsTitle"></h1>
     <p class="hint" data-t="iconsIntro"></p>
@@ -371,12 +388,16 @@
     function showTab(name) {
       $('tabGauges').style.display = name === 'gauges' ? '' : 'none';
       $('tabIcons').style.display = name === 'icons' ? '' : 'none';
+      $('tabGates').style.display = name === 'gates' ? '' : 'none';
       $('tabBtnGauges').classList.toggle('sel', name === 'gauges');
       $('tabBtnIcons').classList.toggle('sel', name === 'icons');
+      $('tabBtnGates').classList.toggle('sel', name === 'gates');
       if (name === 'icons' && !iconData) loadIcons();
+      if (name === 'gates') loadGates();
     }
     $('tabBtnGauges').addEventListener('click', function () { showTab('gauges'); });
     $('tabBtnIcons').addEventListener('click', function () { showTab('icons'); });
+    $('tabBtnGates').addEventListener('click', function () { showTab('gates'); });
     $('iconSearch').addEventListener('input', renderIcons);
     $('iconAll').addEventListener('change', renderIcons);
     $('iconList').addEventListener('change', function (e) {
@@ -391,6 +412,97 @@
         setTimeout(function () { $('iconStatus').textContent = ''; }, 2000);
         renderIcons();
       });
+    });
+
+    // ---- Gates tab -------------------------------------------------------
+    // Per gate: the door contacts at its end positions (closed / open), optionally a status variable, and how long it
+    // takes to open or close. The app works out the gate's state from them (app.js, updateGate).
+    var gateData = null;
+    function gateOptions(list, chosen, none) {
+      return '<option value="">' + esc(none) + '</option>' + list.map(function (d) {
+        return '<option value="' + esc(d.id) + '"' + (d.id === chosen ? ' selected' : '') + '>' + esc(d.name + (d.zone ? ' (' + d.zone + ')' : '')) + '</option>';
+      }).join('');
+    }
+    function renderGates() {
+      var list = $('gateList');
+      if (!gateData) { list.innerHTML = '<div class="empty">…</div>'; return; }
+      var CI = window.CompactIcons;
+      var ids = Object.keys(gateData.gates);
+      var byId = {}; gateData.devices.forEach(function (d) { byId[d.id] = d; });
+      list.innerHTML = ids.length ? ids.map(function (id) {
+        var g = gateData.gates[id] || {};
+        var d = byId[id] || { name: '?', zone: '', caps: [] };
+        var caps = {}; (d.caps || []).forEach(function (c) { caps[c] = true; });
+        var icon = gateData.icons[id] || CI.autoIcon({ name: d.name, class: d.class, caps: caps });
+        if (CI.GATES.indexOf(icon) < 0) icon = 'tilt';
+        var st = (gateData.states[id] || {}).state || 'unknown';
+        var stText = (gateData.states[id] || {}).text || t('gate_' + st);
+        return '<div class="gcard" data-gate="' + esc(id) + '">'
+          + '<div class="head"><span class="ic">' + CI.iconSvg(icon, st === 'open' ? 1 : st === 'closed' ? 0 : 0.5) + '</span>'
+          + '<span class="nm"><b>' + esc(d.name) + '</b><small>' + esc(d.zone) + '</small></span>'
+          + '<span class="gstate ' + st + '">' + esc(stText) + '</span>'
+          + '<button class="small danger" data-remove="1">' + esc(t('gateRemove')) + '</button></div>'
+          + '<div class="fields">'
+          + '<label>' + esc(t('gateIcon')) + '<select data-k="icon">' + CI.GATES.map(function (n) {
+            return '<option value="' + n + '"' + (n === icon ? ' selected' : '') + '>' + esc(t('icon_' + n)) + '</option>';
+          }).join('') + '</select></label>'
+          + '<label>' + esc(t('gateTravel')) + '<input type="number" min="3" max="180" step="1" data-k="travel" value="' + esc(g.travel || 15) + '"></label>'
+          + '<label>' + esc(t('gateClosedSensor')) + '<select data-k="closedSensor">' + gateOptions(gateData.contacts, g.closedSensor, t('gateNone')) + '</select></label>'
+          + '<label class="check"><input type="checkbox" data-k="invertClosed"' + (g.invertClosed ? ' checked' : '') + '> ' + esc(t('gateInvert')) + '</label>'
+          + '<label>' + esc(t('gateOpenSensor')) + '<select data-k="openSensor">' + gateOptions(gateData.contacts, g.openSensor, t('gateNone')) + '</select></label>'
+          + '<label class="check"><input type="checkbox" data-k="invertOpen"' + (g.invertOpen ? ' checked' : '') + '> ' + esc(t('gateInvert')) + '</label>'
+          + '<label>' + esc(t('gateVariable')) + '<select data-k="variable">' + gateOptions(gateData.variables.map(function (v) {
+            return { id: v.id, name: v.name + ' = ' + v.value, zone: '' };
+          }), g.variable, t('gateNoVariable')) + '</select></label>'
+          + '</div></div>';
+      }).join('') : '<div class="empty">' + esc(t('gatesNone')) + '</div>';
+      $('gateAdd').innerHTML = '<option value="">' + esc(t('gateAdd')) + '</option>' + gateData.devices.filter(function (d) {
+        return !gateData.gates[d.id];
+      }).map(function (d) {
+        return '<option value="' + esc(d.id) + '">' + esc(d.name + (d.zone ? ' (' + d.zone + ')' : '')) + '</option>';
+      }).join('');
+    }
+    function saveGates() {
+      H.set('gates', gateData.gates, function (err) {
+        if (err) return H.alert(err.message || String(err));
+        $('gateStatus').textContent = t('saved');
+        // The app works out the new state; show it.
+        setTimeout(function () { $('gateStatus').textContent = ''; loadGates(); }, 1500);
+      });
+    }
+    function loadGates() {
+      H.api('GET', '/gate-setup', null, function (err, res) {
+        if (err) return H.alert(err.message || String(err));
+        gateData = res; renderGates();
+      });
+    }
+    $('gateAdd').addEventListener('change', function (e) {
+      var id = e.target.value;
+      if (!id) return;
+      gateData.gates = Object.assign({}, gateData.gates);
+      gateData.gates[id] = { travel: 15 };
+      renderGates(); saveGates();
+    });
+    $('gateList').addEventListener('change', function (e) {
+      var card = e.target.closest('[data-gate]'); var k = e.target.getAttribute('data-k');
+      if (!card || !k) return;
+      var id = card.getAttribute('data-gate');
+      if (k === 'icon') {
+        var icons = Object.assign({}, gateData.icons); icons[id] = e.target.value;
+        return H.set('icons', icons, function (err) { if (err) return H.alert(err.message || String(err)); gateData.icons = icons; renderGates(); });
+      }
+      var g = Object.assign({}, gateData.gates[id]);
+      if (e.target.type === 'checkbox') g[k] = e.target.checked;
+      else if (k === 'travel') g[k] = Math.max(3, Math.min(180, Number(e.target.value) || 15));
+      else if (e.target.value) g[k] = e.target.value; else delete g[k];
+      gateData.gates = Object.assign({}, gateData.gates); gateData.gates[id] = g;
+      saveGates();
+    });
+    $('gateList').addEventListener('click', function (e) {
+      if (!e.target.getAttribute('data-remove')) return;
+      var id = e.target.closest('[data-gate]').getAttribute('data-gate');
+      gateData.gates = Object.assign({}, gateData.gates); delete gateData.gates[id];
+      renderGates(); saveGates();
     });
 
     function onHomeyReady(Homey) {

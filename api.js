@@ -10,6 +10,11 @@ module.exports = {
     return homey.app.getIconDevices();
   },
 
+  // Settings page, Gates tab: gates, door contacts, string variables and the current gate states
+  async getGateSetup({ homey }) {
+    return homey.app.getGateSetup();
+  },
+
   // Called by the Flow Mover app (app-to-app API) to take over the settings of another Homey
   async importSettings({ homey, body }) {
     return homey.app.importSettings(body);

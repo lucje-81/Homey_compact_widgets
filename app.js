@@ -24,6 +24,12 @@ const LOGS_TTL = 15 * 60 * 1000;
 const ICON_CHOICES = ['auto', 'thermostat', 'shutter', 'awning', 'sectional', 'tilt', 'roller', 'swing', 'sliding', 'power'];
 const FLOW_SLOTS = ['flow1', 'flow2', 'flow3', 'flow4', 'flow5', 'flow6', 'flow7', 'flow8'];
 const FLUSH_MS = 300;
+// Gates with end switches (door contacts) and/or a status variable, set on the settings page (Gates tab):
+// { [gateDeviceId]: { closedSensor, openSensor, invertClosed, invertOpen, variable, travel } }
+const GATES_KEY = 'gates';
+const GATE_STATES = ['closed', 'opening', 'open', 'closing', 'stopped', 'unknown'];
+const DEFAULT_TRAVEL = 15; // seconds a gate takes from end to end, when not set
+const VARIABLE_POLL_MS = 2000;
 
 /**
  * Compact Widgets
@@ -41,10 +47,17 @@ class CompactWidgetsApp extends Homey.App {
     this.flushTimer = null;
     this.syncing = Promise.resolve();
     this.controlKeys = new Set(); // capabilities used by "Lights and switches" widgets
+    this.gateKeys = new Set(); // end switch capabilities ("sensorId|alarm_contact") of configured gates
+    this.gates = {}; // gate id -> { state, text, since, travel }
+    this.lastEnd = {}; // gate id -> 'closed' | 'open': the last end position, to tell opening from closing
+    this.gateSnapshots = {}; // gate id -> the end switches' readings at the last update
+    this.gateTimers = {};
+    this.variableValues = {}; // variable id -> value
 
     this.api = await HomeyAPI.createAppAPI({ homey: this.homey });
 
     this.homey.settings.on('set', (key) => {
+      if (key === GATES_KEY) this.setupGates().catch((err) => this.error('gates', err));
       if (key === ICONS_KEY) this.homey.api.realtime('icons', this.homey.settings.get(ICONS_KEY) || {});
       if (key === FIELDS_KEY) this.homey.api.realtime('fields', this.homey.settings.get(FIELDS_KEY) || {});
       if (key !== PANELS_KEY) return;
@@ -70,7 +83,141 @@ class CompactWidgetsApp extends Homey.App {
     }
 
     this.queueSync();
+    this.setupGates().catch((err) => this.error('gates', err));
     this.log('Compact Widgets initialized');
+  }
+
+  // ---- Gates: state from end switches and/or a status variable -------------------------------------
+
+  gateConfig() {
+    const gates = this.homey.settings.get(GATES_KEY);
+    return gates && typeof gates === 'object' && !Array.isArray(gates) ? gates : {};
+  }
+
+  /** (Re)reads the gate settings: subscribes to their end switches and starts watching their variables. */
+  async setupGates() {
+    const config = this.gateConfig();
+    this.gateKeys = new Set();
+    for (const gate of Object.values(config)) {
+      if (gate.closedSensor) this.gateKeys.add(`${gate.closedSensor}|alarm_contact`);
+      if (gate.openSensor) this.gateKeys.add(`${gate.openSensor}|alarm_contact`);
+    }
+    for (const id of Object.keys(this.gates)) if (!config[id]) delete this.gates[id];
+    await this.queueSync();
+    const variables = Object.values(config).map((gate) => gate.variable).filter(Boolean);
+    if (this.variablePoll) this.homey.clearInterval(this.variablePoll);
+    this.variablePoll = null;
+    if (variables.length > 0) {
+      await this.pollVariables(variables);
+      this.variablePoll = this.homey.setInterval(() => this.pollVariables(variables).catch(() => {}), VARIABLE_POLL_MS);
+    }
+    for (const id of Object.keys(config)) this.updateGate(id, true);
+    this.homey.api.realtime('gates', this.gatesPublic());
+  }
+
+  async pollVariables(ids) {
+    const variables = await this.api.logic.getVariables().catch(() => null);
+    if (!variables) return;
+    const changed = ids.filter((id) => variables[id] && variables[id].value !== this.variableValues[id]);
+    for (const id of ids) if (variables[id]) this.variableValues[id] = variables[id].value;
+    if (changed.length === 0) return;
+    for (const [gateId, gate] of Object.entries(this.gateConfig())) {
+      if (changed.includes(gate.variable)) this.updateGate(gateId);
+    }
+  }
+
+  /** A status text ("Gaat dicht", "Is open", …) as one of GATE_STATES. */
+  static gateStateOfText(text) {
+    const t = String(text || '').toLowerCase();
+    if (/gaat\s*dicht|sluit|closing|wird\s*geschlossen|schlie(ss|ß)t/.test(t)) return 'closing';
+    if (/gaat\s*open|opent|opening|öffnet/.test(t)) return 'opening';
+    if (/half|tussen|gestopt|stopped|halfway|partial/.test(t)) return 'stopped';
+    if (/dicht|gesloten|closed|zu|geschlossen/.test(t)) return 'closed';
+    if (/open|offen/.test(t)) return 'open';
+    return 'unknown';
+  }
+
+  // An end switch "reached": its contact closed (no alarm), unless set to inverted.
+  sensorAt(sensorId, invert) {
+    if (!sensorId) return null;
+    const value = this.values[`${sensorId}|alarm_contact`];
+    if (value == null) return null;
+    return invert ? value === true : value === false;
+  }
+
+  updateGate(id, quiet) {
+    const gate = this.gateConfig()[id];
+    if (!gate) return;
+    const travel = Number(gate.travel) > 0 ? Number(gate.travel) : DEFAULT_TRAVEL;
+    let state = 'unknown';
+    let text = null;
+    const atClosed = this.sensorAt(gate.closedSensor, gate.invertClosed);
+    const atOpen = this.sensorAt(gate.openSensor, gate.invertOpen);
+    // Recomputed without a switch changing (settings saved, a repeated value): keep what was worked out before, which
+    // may include a timer's conclusion ("stopped", or the end without a switch).
+    const snapshot = `${atClosed}|${atOpen}|${gate.closedSensor}|${gate.openSensor}`;
+    const sameSwitches = this.gateSnapshots[id] === snapshot;
+    this.gateSnapshots[id] = snapshot;
+    if (gate.variable && this.variableValues[gate.variable] != null && this.variableValues[gate.variable] !== '') {
+      text = String(this.variableValues[gate.variable]);
+      state = CompactWidgetsApp.gateStateOfText(text);
+    } else if (atClosed === true && atOpen !== true) {
+      state = 'closed';
+    } else if (atOpen === true && atClosed !== true) {
+      state = 'open';
+    } else if (atClosed === false || atOpen === false) {
+      // Between the end switches: moving away from the last end it was at.
+      const previous = this.gates[id];
+      if (sameSwitches && previous && previous.travel === travel) return;
+      state = this.lastEnd[id] === 'open' ? 'closing' : this.lastEnd[id] === 'closed' ? 'opening' : 'stopped';
+    }
+    if (state === 'closed' || state === 'open') this.lastEnd[id] = state;
+    const previous = this.gates[id];
+    if (previous && previous.state === state && previous.text === text && previous.travel === travel) return;
+    this.gates[id] = { state, text, since: previous && previous.state === state ? previous.since : Date.now(), travel };
+    // Moving longer than it should take (with margin): with both end switches it stopped halfway; with one, it has
+    // reached the end that has no switch.
+    if (this.gateTimers[id]) this.homey.clearTimeout(this.gateTimers[id]);
+    if ((state === 'opening' || state === 'closing') && !gate.variable) {
+      const oneSwitch = !(gate.closedSensor && gate.openSensor);
+      this.gateTimers[id] = this.homey.setTimeout(() => {
+        if (!this.gates[id] || this.gates[id].state !== state) return;
+        const end = state === 'opening' ? 'open' : 'closed';
+        if (oneSwitch) this.lastEnd[id] = end;
+        this.gates[id] = { ...this.gates[id], state: oneSwitch ? end : 'stopped', since: Date.now() };
+        this.homey.api.realtime('gates', this.gatesPublic());
+      }, travel * (oneSwitch ? 1000 : 1500));
+    }
+    if (!quiet) this.homey.api.realtime('gates', this.gatesPublic());
+  }
+
+  /** Gate states for the widgets, with the Homey's clock so they can tell how long a gate has been moving. */
+  gatesPublic() {
+    return { now: Date.now(), gates: this.gates };
+  }
+
+  /** Data for the settings page's Gates tab. */
+  async getGateSetup() {
+    const [devices, zones, variables] = await Promise.all([
+      this.api.devices.getDevices(),
+      this.api.zones.getZones().catch(() => ({})),
+      this.api.logic.getVariables().catch(() => ({})),
+    ]);
+    const zoneName = (device) => (zones[device.zone] && zones[device.zone].name) || '';
+    const list = Object.values(devices).map((device) => ({
+      id: device.id, name: device.name, zone: zoneName(device), class: device.virtualClass || device.class,
+      caps: Object.keys(device.capabilitiesObj || {}),
+    }));
+    const byName = (x, y) => (x.zone + x.name).localeCompare(y.zone + y.name);
+    return {
+      gates: this.gateConfig(),
+      icons: this.homey.settings.get(ICONS_KEY) || {},
+      devices: list.filter((d) => ['garagedoor_closed', 'button', 'onoff', 'windowcoverings_state', 'windowcoverings_set', 'alarm_contact'].some((c) => d.caps.includes(c))).sort(byName),
+      contacts: list.filter((d) => d.caps.includes('alarm_contact')).sort(byName),
+      variables: Object.values(variables).filter((v) => v.type === 'string').map((v) => ({ id: v.id, name: v.name, value: v.value }))
+        .sort((x, y) => x.name.localeCompare(y.name)),
+      states: this.gates,
+    };
   }
 
   getPanels() {
@@ -92,7 +239,7 @@ class CompactWidgetsApp extends Homey.App {
 
   /** Subscribe to the capabilities used in the panels, unsubscribe from the rest. */
   async syncSubscriptions() {
-    const wanted = new Set(this.controlKeys);
+    const wanted = new Set([...this.controlKeys, ...this.gateKeys]);
     for (const panel of this.getPanels()) {
       for (const gauge of panel.gauges || []) {
         if (gauge.deviceId && gauge.capability) wanted.add(CompactWidgetsApp.key(gauge));
@@ -128,6 +275,12 @@ class CompactWidgetsApp extends Homey.App {
 
   onValue(key, value) {
     this.values[key] = value;
+    if (this.gateKeys.has(key)) {
+      const sensorId = key.split('|')[0];
+      for (const [gateId, gate] of Object.entries(this.gateConfig())) {
+        if (gate.closedSensor === sensorId || gate.openSensor === sensorId) this.updateGate(gateId);
+      }
+    }
     this.pending[key] = value;
     if (this.flushTimer) return;
     this.flushTimer = this.homey.setTimeout(() => {
@@ -191,7 +344,9 @@ class CompactWidgetsApp extends Homey.App {
       }
     }
     if (added) await this.queueSync();
-    return { devices, language: this.homey.i18n.getLanguage(), icons: this.homey.settings.get(ICONS_KEY) || {} };
+    return {
+      devices, language: this.homey.i18n.getLanguage(), icons: this.homey.settings.get(ICONS_KEY) || {}, gates: this.gatesPublic(),
+    };
   }
 
   /** Everything readable of inverters and batteries for the "Inverter and battery" widget; subscribes to it. */
@@ -288,7 +443,7 @@ class CompactWidgetsApp extends Homey.App {
    * with the device ids already converted. Only these keys are accepted.
    */
   async importSettings(body) {
-    const allowed = { panels: Array.isArray, icons: (v) => v && typeof v === 'object' && !Array.isArray(v), energyFields: (v) => v && typeof v === 'object' && !Array.isArray(v) };
+    const allowed = { panels: Array.isArray, icons: (v) => v && typeof v === 'object' && !Array.isArray(v), energyFields: (v) => v && typeof v === 'object' && !Array.isArray(v), gates: (v) => v && typeof v === 'object' && !Array.isArray(v) };
     const done = [];
     for (const [key, check] of Object.entries(allowed)) {
       if (body && body[key] !== undefined) {

@@ -55,6 +55,14 @@
     .btn.pwr { flex: none; width: 52px; }
     .btn.pwr.on { background: #5cbf4a; color: #fff; }
     .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
+    /* Gates with end switches (app settings, Gates tab): state and a moving gate */
+    .tile.moving .icon.pic { animation: gate-pulse 1.4s ease-in-out infinite; }
+    @keyframes gate-pulse { 50% { opacity: .55; } }
+    .gatebig { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 8px; }
+    .gatebig svg { width: 100%; max-width: 260px; height: auto; color: var(--homey-text-color, #222); }
+    .gatebig .gtext { font-size: 16px; font-weight: 600; }
+    .gatebig .gtext.moving { color: #d98a1c; }
+    .gatebig .gsub { font-size: 11px; opacity: .65; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body class="homey-widget-small">
@@ -75,7 +83,7 @@
     };
     var CI = window.CompactIcons;
     var DRAW = CI.DRAW, ICON_ORDER = CI.ICON_ORDER, GATES = CI.GATES, autoIcon = CI.autoIcon, iconSvg = CI.iconSvg;
-    var state = { devices: [], settings: {}, icons: {}, open: null, ready: false, lastHeight: 0, language: undefined, hold: {}, timers: {} };
+    var state = { devices: [], settings: {}, icons: {}, gates: {}, clockOffset: 0, open: null, ready: false, lastHeight: 0, language: undefined, hold: {}, timers: {} };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function dev(id) { return state.devices.find(function (d) { return d.id === id; }); }
@@ -90,9 +98,70 @@
 
     function iconOf(d) { return state.icons[d.id] || autoIcon(d); }
 
+    // ---- Gates with end switches: the app works out their state (closed, opening, open, closing, stopped, unknown)
+    function gateOf(d) { return state.gates[d.id] || null; }
+    function gateMoving(g) { return !!g && (g.state === 'opening' || g.state === 'closing'); }
+    // How far open a gate is now (0..1). While it moves, estimated from how long it has been moving and its travel time;
+    // it stops just short of the end until the end switch confirms it.
+    function gateOpenness(g) {
+      if (g.state === 'closed') return 0;
+      if (g.state === 'open') return 1;
+      if (g.state === 'stopped') return 0.5;
+      if (!gateMoving(g)) return null;
+      var elapsed = (Date.now() - state.clockOffset - g.since) / 1000;
+      var part = Math.max(0, Math.min(0.94, elapsed / (g.travel || 15)));
+      return g.state === 'opening' ? part : 1 - part;
+    }
+    function gateText(g) { return g.text || Homey.__('gate_' + g.state); }
+
+    // A large garage with the gate as it is now, for the open tile.
+    function bigGate(icon, p) {
+      var x0 = 30, y0 = 42, W = 100, H = 58;
+      var out = '<svg viewBox="0 0 160 112" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+        + '<path d="M8 46L80 8l72 38" /><path d="M18 41v66M142 41v66M4 107h152"/>'
+        // inside the garage, and a car in it
+        + '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="currentColor" fill-opacity=".10" stroke="none"/>'
+        + '<g opacity=".55" stroke-width="2"><path d="M46 96v-9l8-11h52l8 11v9z" fill="currentColor" fill-opacity=".12"/>'
+        + '<path d="M58 77l4-7h36l4 7"/><circle cx="56" cy="97" r="4.5" fill="currentColor" fill-opacity=".3"/><circle cx="104" cy="97" r="4.5" fill="currentColor" fill-opacity=".3"/></g>'
+        + '<path d="M' + x0 + ' ' + (y0 + H) + 'V' + y0 + 'H' + (x0 + W) + 'V' + (y0 + H) + '" stroke-width="2.6"/>';
+      // the gate: up-and-over and sectional doors leave the opening upwards, a roller door rolls up into its box
+      var h = Math.max(icon === 'roller' ? 0 : 3.5, H * (1 - p));
+      if (icon === 'roller') out += '<rect x="' + (x0 - 2) + '" y="' + (y0 - 7) + '" width="' + (W + 4) + '" height="7" rx="2" fill="currentColor" fill-opacity=".35"/>';
+      if (h > 0.3) {
+        out += '<rect x="' + (x0 + 1.5) + '" y="' + y0 + '" width="' + (W - 3) + '" height="' + h.toFixed(2) + '" fill="#e6c79a" stroke-width="1.6"/>';
+        var lines = '';
+        if (icon === 'tilt') { for (var x = x0 + 9; x < x0 + W - 4; x += 8) lines += 'M' + x + ' ' + (y0 + 2) + 'V' + (y0 + h - 2).toFixed(2); }
+        else { var step = icon === 'roller' ? 4 : 11.5; for (var y = y0 + step; y < y0 + h - 1; y += step) lines += 'M' + (x0 + 1.5) + ' ' + y.toFixed(2) + 'H' + (x0 + W - 1.5); }
+        if (lines && h > 5) out += '<path d="' + lines + '" stroke-width="1.1" opacity=".7"/>';
+        // the handle, while the bottom edge is low enough to reach
+        if (h > 30) out += '<path d="M' + (x0 + W / 2 - 6) + ' ' + (y0 + h - 6).toFixed(2) + 'h12" stroke-width="2.6"/>';
+        // an up-and-over door swings out at the bottom while it moves: its edge, seen from the front
+        if (icon === 'tilt' && p > 0.03 && p < 0.97) out += '<path d="M' + (x0 - 4) + ' ' + (y0 + h).toFixed(2) + 'H' + (x0 + W + 4) + '" stroke-width="3.2" stroke="#d98a1c"/>';
+      }
+      return out + '</svg>';
+    }
+
+    // While a gate moves, redraw its icons a few times a second.
+    var gateTimer = null;
+    function animateGates() {
+      var moving = state.devices.filter(function (d) { return gateMoving(gateOf(d)); });
+      if (!moving.length) { clearInterval(gateTimer); gateTimer = null; return; }
+      if (!gateTimer) gateTimer = setInterval(animateGates, 80);
+      moving.forEach(function (d) {
+        var p = gateOpenness(gateOf(d));
+        var icon = document.querySelector('.tile[data-id="' + CSS.escape(d.id) + '"] .icon');
+        if (icon) icon.innerHTML = iconSvg(iconOf(d), p);
+        var big = document.querySelector('[data-gatebig="' + CSS.escape(d.id) + '"]');
+        if (big) big.innerHTML = bigGate(bigIcon(d), p);
+      });
+    }
+    function bigIcon(d) { var icon = iconOf(d); return GATES.indexOf(icon) >= 0 ? icon : 'tilt'; }
+
     // Opening fraction 0..1, or null when unknown
     function openness(d) {
       var c = d.caps;
+      var g = gateOf(d);
+      if (g && g.state !== 'unknown') return gateOpenness(g);
       if (has(d, 'garagedoor_closed') && c.garagedoor_closed != null) return c.garagedoor_closed ? 0 : 1;
       if (has(d, 'windowcoverings_set') && c.windowcoverings_set != null) return Number(c.windowcoverings_set);
       if (has(d, 'alarm_contact') && c.alarm_contact != null) return c.alarm_contact ? 1 : 0;
@@ -102,6 +171,7 @@
 
     function kind(d) {
       if (d.missing) return 'missing';
+      if (gateOf(d)) return 'cover';
       if (has(d, 'target_temperature')) return 'thermostat';
       if (has(d, 'garagedoor_closed') || has(d, 'button') || has(d, 'windowcoverings_set') || has(d, 'windowcoverings_state') || has(d, 'alarm_contact')) return 'cover';
       if (has(d, 'onoff')) return GATES.indexOf(iconOf(d)) >= 0 ? 'cover' : 'switch';
@@ -154,6 +224,13 @@
         if (has(d, 'windowcoverings_state') && c.windowcoverings_state && c.windowcoverings_state !== 'idle') {
           stateText = Homey.__(c.windowcoverings_state === 'up' ? (isGate ? 'opening' : 'goingUp') : (isGate ? 'closing' : 'goingDown'));
         }
+        var g = gateOf(d);
+        if (g) {
+          stateText = gateText(g);
+          if (g.state !== 'closed' && g.state !== 'unknown') { cls += (cls.indexOf(' on') < 0 ? ' on' : ''); accent = '#d98a1c'; tint = 'rgba(217,138,28,.2)'; }
+          if (gateMoving(g)) cls += ' moving';
+          if (g.state === 'closed') cls = cls.replace(' on', '');
+        }
         if (!stateText) stateText = '–';
       } else if (k === 'switch') {
         if (c.onoff === true) { cls += ' on'; accent = '#5cbf4a'; tint = 'rgba(92,191,74,.2)'; }
@@ -194,6 +271,13 @@
           }).join('') + '</div>';
         }
       } else if (k === 'cover') {
+        var g = gateOf(d);
+        if (g) {
+          var gp = gateOpenness(g);
+          html += '<div class="gatebig"><div data-gatebig="' + esc(id) + '" style="width:100%;display:flex;justify-content:center">'
+            + bigGate(bigIcon(d), gp == null ? 0 : gp) + '</div>'
+            + '<span class="gtext' + (gateMoving(g) ? ' moving' : '') + '">' + esc(gateText(g)) + '</span></div>';
+        }
         var row = '';
         if (has(d, 'garagedoor_closed')) {
           row = button(id, 'gopen', UI.up + esc(Homey.__('doOpen')), ' label') + button(id, 'gclose', UI.down + esc(Homey.__('doClose')), ' label');
@@ -231,6 +315,7 @@
         if (endOfRow && openIdx >= i - (i % cols) && openIdx <= i) html += panelHtml(state.devices[openIdx]);
       });
       root.innerHTML = html + '</div>';
+      animateGates();
       finish();
     }
 
@@ -329,6 +414,13 @@
       if (dirty && !dragging) render();
     }
 
+    function setGates(info) {
+      if (!info) return;
+      state.gates = info.gates || {};
+      // The Homey's clock against this device's, so a moving gate's position is right on both.
+      if (info.now) state.clockOffset = Date.now() - info.now;
+    }
+
     function load() {
       var ids = Homey.getDeviceIds ? Homey.getDeviceIds() : [];
       if (!ids || !ids.length) { state.devices = []; return render(); }
@@ -336,6 +428,7 @@
         .then(function (data) {
           state.devices = (data && data.devices) || [];
           state.icons = (data && data.icons) || {};
+          setGates(data && data.gates);
           state.language = data && data.language;
           if (state.language) document.documentElement.lang = state.language;
           render();
@@ -354,6 +447,7 @@
       root.addEventListener('change', function (e) { onSlide(e, true); });
       Homey.on('values', onValues);
       Homey.on('icons', function (icons) { state.icons = icons || {}; render(); });
+      Homey.on('gates', function (info) { setGates(info); render(); });
       var lastWidth = root.clientWidth;
       window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
       load();
