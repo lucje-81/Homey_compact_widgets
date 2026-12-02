@@ -90,6 +90,19 @@
           }
         }
       ]
+    },
+    {
+      "id": "bigGate",
+      "type": "checkbox",
+      "value": false,
+      "title": {
+        "en": "Always show gates large",
+        "nl": "Poorten altijd groot tonen"
+      },
+      "hint": {
+        "en": "Gates linked in the app settings (Gates tab) are shown as a large garage with the moving gate, without tapping them first.",
+        "nl": "Poorten die in de app-instellingen gekoppeld zijn (tabblad Poorten), worden als grote garage met de bewegende poort getoond, zonder er eerst op te tikken."
+      }
     }
   ],
   "api": {
