@@ -51,6 +51,19 @@
     .tgt .t { min-width: 54px; text-align: center; font-size: var(--val); font-weight: 600; font-variant-numeric: tabular-nums; }
     .tgt .lbl { font-size: 10.5px; opacity: .65; margin-right: 2px; }
     .status { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
+    /* The boiler's mode (Comfort, Normal, Reduced …) and the rooms it heats */
+    .chip.mode { padding: 2px 7px; }
+    .chip.mode.comfort { background: rgba(232,112,42,.2); color: #e8702a; }
+    .chip.mode.reduced { background: rgba(58,123,213,.18); color: #3a7bd5; }
+    .chip.mode.off { opacity: .7; }
+    .rooms { margin-top: 8px; display: grid; grid-template-columns: repeat(var(--rc, 2), minmax(0, 1fr)); gap: 4px 10px; }
+    .room { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12px; }
+    .room .n { flex: 1; min-width: 0; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .room .t { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .room .s { flex: none; font-size: 10.5px; opacity: .6; font-variant-numeric: tabular-nums; }
+    .room.cold .t { color: #3a7bd5; }
+    .room.warm .t { color: #e8702a; }
+    .rooms-title { margin-top: 8px; font-size: 10.5px; opacity: .65; }
     .status svg { flex: none; width: 15px; height: 15px; }
     .status span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .alarm { background: rgba(224,67,63,.9); color: #fff; }
@@ -142,6 +155,10 @@
       var t = targetOf(d); if (t) ex.push(t.id);
       if (!find(d, 'room') && !find(d, 'flow')) { var b = find(d, 'boiler'); if (b) ex.push(b.id); }
       d.caps.forEach(function (c) { if (/^alarm_/.test(c.id)) ex.push(c.id); });
+      d.caps.forEach(function (c) {
+        if ((c.type === 'enum' || c.type === 'string') && /mode|modus/.test(text(c)) && !/system|fault|storing/.test(text(c))) ex.push(c.id);
+      });
+      boilerRooms(d).forEach(function (c) { ex.push(c.id); var sp = roomSetpointOf(d, c); if (sp) ex.push(sp.id); });
       return ex;
     }
 
@@ -161,6 +178,90 @@
       var chosen = state.fields[d.id];
       if (chosen && chosen.length) return chosen.filter(function (id) { return cap(d, id); });
       return autoFields(d, exclude);
+    }
+
+    // ---- Rooms and mode ----
+    // A device chosen in this widget that is not a boiler (a room thermostat or temperature sensor) is not drawn as a
+    // card of its own: its temperature is listed under "Rooms" in the boiler's card.
+    function isRoomDevice(d) {
+      if (d.missing || !cap(d, 'measure_temperature')) return false;
+      return !['flow', 'pressure', 'burner', 'modulation', 'dhw', 'phase'].some(function (r) { return find(d, r); });
+    }
+    function boilers() { return state.devices.filter(function (d) { return !isRoomDevice(d); }); }
+    function roomDevices() { return state.devices.filter(isRoomDevice); }
+    // Room temperatures the boiler reports itself (per heating circuit, from its room unit): room / kamer / ruimte in the
+    // id or title, but not a setpoint and not the temperatures it measures per preset (comfort / normal / reduced).
+    function boilerRooms(d) {
+      return d.caps.filter(function (c) {
+        return isTemp(c) && c.id !== 'measure_temperature' && /room|kamer|ruimte|raum/.test(text(c))
+          && !NOT_SETPOINT.test(text(c)) && !/flow|aanvoer|return|retour|dhw|warm_?water|comfort|normal|reduced|verlaagd/.test(text(c));
+      });
+    }
+    // Its setpoint: the same suffix (measure_temperature.room2 → measure_temperature.setpoint2), else a setpoint whose
+    // title names the same room.
+    function roomSetpointOf(d, c) {
+      var suffix = (c.id.match(/(\d+)$/) || ['', ''])[1];
+      var bySuffix = d.caps.find(function (x) {
+        return isTemp(x) && x !== c && /setpoint|setpunt|soll/.test(text(x)) && !/flow|aanvoer|dhw|warm/.test(text(x)) && !x.setable
+          && ((x.id.match(/(\d+)$/) || ['', ''])[1] === suffix);
+      });
+      if (bySuffix) return bySuffix;
+      var base = c.title.toLowerCase().replace(/temperatu(u)?r(e)?|temp\.?|\(.*?\)/g, '').trim();
+      return d.caps.find(function (x) { return isTemp(x) && x !== c && /setpoint|setpunt/.test(text(x)) && base && x.title.toLowerCase().indexOf(base) >= 0; }) || null;
+    }
+    // "Kamertemperatuur kring 1 (ketel)" → "Kamer kring 1"
+    function roomName(c) {
+      var n = c.title.replace(/\(.*?\)/g, '').replace(/temperatu(u)?r(e)?/i, '').replace(/\s+/g, ' ').trim();
+      return n ? n.charAt(0).toUpperCase() + n.slice(1) : c.title;
+    }
+    function roomsHtml(d, width) {
+      var rows = boilerRooms(d).filter(function (c) { return c.value != null; })
+        .map(function (c) { return { name: roomName(c), value: c.value, target: (roomSetpointOf(d, c) || {}).value }; });
+      roomDevices().forEach(function (r) {
+        var t = targetOf(r) || cap(r, 'target_temperature');
+        rows.push({ name: r.name, value: cap(r, 'measure_temperature').value, target: t ? t.value : null });
+      });
+      if (!rows.length) return '';
+      return '<div class="rooms-title">' + esc(Homey.__('rooms')) + '</div><div class="rooms" style="--rc:' + (width >= 480 ? 3 : width >= 230 ? 2 : 1) + '">'
+        + rows.map(function (r) {
+          var v = Number(r.value), tg = Number(r.target);
+          var cls = r.target != null && !isNaN(v) && !isNaN(tg) ? (v < tg - 0.5 ? ' cold' : v > tg + 1 ? ' warm' : '') : '';
+          return '<div class="room' + cls + '"><span class="n">' + esc(r.name) + '</span><span class="t">' + esc(deg(r.value)) + '</span>'
+            + (r.target != null ? '<span class="s">' + esc(deg(r.target)) + '</span>' : '') + '</div>';
+        }).join('') + '</div>';
+    }
+    // The heating mode: a value such as Comfort, Normaal, Verlaagd, Eco, Vorstbeveiliging. On the boiler first, else on
+    // a chosen room device (its thermostat mode).
+    var MODE_VALUE = /comfort|normaal|normal|verlaagd|reduced|reduziert|eco|nacht|night|dag|day|vorst|frost|antifreeze|holiday|vakantie|afwezig|away|absent|manual|handmatig|auto|program|schema|schedule|standby|uit|off/i;
+    // The mode capabilities of a device: per heating circuit the current mode ("Actuele modus kring 1"), and only where
+    // a circuit has none, the mode it is set to (heating_mode_set).
+    function modeCaps(d) {
+      var named = d.caps.filter(function (c) {
+        return (c.type === 'enum' || c.type === 'string') && /mode|modus|regime|programma|program|betriebsart|preset|heating_?level/.test(text(c))
+          && !/fault|storing|error|dhw|warm_?water|hot_?water|system|phase|fase/.test(text(c));
+      });
+      var circuit = function (c) { return (c.id.replace(/_?set/, '').match(/(\d+)$/) || ['', '1'])[1]; };
+      var byCircuit = {};
+      named.forEach(function (c) {
+        var k = circuit(c), isSet = /_set|instellen|einstellen/.test(text(c));
+        if (!byCircuit[k] || (byCircuit[k].isSet && !isSet)) byCircuit[k] = { cap: c, isSet: isSet };
+      });
+      return Object.keys(byCircuit).sort().map(function (k) { return byCircuit[k].cap; })
+        .filter(function (c) { return c.value != null && c.value !== '' && MODE_VALUE.test(textOf(c)); });
+    }
+    function modeKind(label) {
+      return /comfort|dag|day/i.test(label) ? 'comfort'
+        : /verlaagd|reduced|reduziert|eco|nacht|night|vorst|frost|antifreeze|afwezig|away|absent|holiday|vakantie/i.test(label) ? 'reduced'
+          : /^(uit|off|standby)\b/i.test(label) ? 'off' : '';
+    }
+    // The chips for the boiler's modes; from a chosen room device (its thermostat mode) when the boiler has none.
+    function modesOf(d) {
+      var caps = modeCaps(d);
+      if (!caps.length) roomDevices().some(function (r) { var c = cap(r, 'thermostat_mode'); caps = c && c.value ? [c] : modeCaps(r); return caps.length > 0; });
+      return caps.map(function (c, i) {
+        var label = textOf(c);
+        return { cap: c, label: caps.length > 1 ? (i + 1) + ' · ' + label : label, kind: modeKind(label) };
+      });
     }
 
     function columns(n) {
@@ -230,7 +331,10 @@
       if (d.missing) return '<div class="card na"><div class="name">' + esc(Homey.__('missing')) + '</div></div>';
       var room = find(d, 'room'), target = targetOf(d), flow = find(d, 'flow') || (room ? null : find(d, 'boiler')), pressure = find(d, 'pressure');
       var mod = find(d, 'modulation'), burner = find(d, 'burner'), hw = find(d, 'hotwater'), power = find(d, 'power');
-      var phase = find(d, 'phase') || find(d, 'phase2') || find(d, 'mode'), fault = find(d, 'fault');
+      var modes = modesOf(d);
+      var modeCapsShown = modes.map(function (m) { return m.cap; });
+      var phase = find(d, 'phase') || find(d, 'phase2') || (modes.length ? null : find(d, 'mode')), fault = find(d, 'fault');
+      if (phase && modeCapsShown.indexOf(phase) >= 0) phase = null;
       var modVal = mod ? Number(mod.value) : null;
       var burning = (burner && burner.value === true) || (modVal !== null && modVal > 0);
       // "Brander aan: geregeld bedrijf" → "Brander aan" (full text stays in the tooltip)
@@ -244,6 +348,7 @@
       var faultText = fault && fault.value && (al.length || !hasAlarmCaps) && !/^(geen|none|no|ok|keine?)\b/i.test(textOf(fault)) ? textOf(fault) : '';
       var html = '<div class="card' + (d.available === false ? ' na' : '') + '" data-id="' + esc(d.id) + '">';
       html += '<div class="head">' + ICON_BOILER(burning, ORANGE) + '<span class="name">' + esc(d.name) + '</span>'
+        + modes.map(function (m) { return '<span class="chip mode ' + m.kind + '" title="' + esc(m.cap.title) + '">' + esc(m.label) + '</span>'; }).join('')
         + (al.length || faultText ? '<span class="chip alarm">' + esc(Homey.__('fault')) + '</span>' : '') + '</div>';
 
       var main = room || flow;
@@ -277,6 +382,8 @@
       }
       if (st) html += st;
 
+      // the rooms under the first boiler
+      if (d === boilers()[0]) html += roomsHtml(d, width);
       html += curveHtml(d, idx, curveCap(d));
       var exclude = excludeOf(d);
       if (state.editing === d.id) html += editHtml(d, exclude);
@@ -292,12 +399,15 @@
         root.innerHTML = '<div class="message">' + esc(Homey.__('chooseBoiler')) + '</div>';
         return finish();
       }
-      var cols = columns(state.devices.length);
+      var cards = boilers();
+      // only room devices chosen: show them in one card of their own
+      if (!cards.length) cards = [state.devices[0]];
+      var cols = columns(cards.length);
       var width = root.clientWidth || window.innerWidth;
       var cardWidth = (width - 6 * (cols - 1)) / cols;
       var html = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
       html += '<div class="grid size-' + (state.settings.size || 'M') + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
-      state.devices.forEach(function (d, i) { html += cardHtml(d, i, cardWidth); });
+      cards.forEach(function (d, i) { html += cardHtml(d, i, cardWidth); });
       root.innerHTML = html + '</div>';
       finish();
     }
@@ -376,7 +486,7 @@
     function loadHistory() {
       if (state.settings.curve === false) return;
       state.devices.forEach(function (d) {
-        var c = !d.missing && curveCap(d);
+        var c = !d.missing && !isRoomDevice(d) && curveCap(d);
         if (!c) return;
         Homey.api('GET', '/history?device=' + encodeURIComponent(d.id) + '&capability=' + encodeURIComponent(c.id))
           .then(function (pts) { if (Array.isArray(pts)) { state.history[d.id] = pts; render(); } })

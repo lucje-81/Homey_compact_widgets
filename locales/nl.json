@@ -154,5 +154,6 @@
   "gate_open": "Is open",
   "gate_closing": "Gaat dicht",
   "gate_stopped": "Staat half open",
-  "gate_unknown": "Onbekend"
+  "gate_unknown": "Onbekend",
+  "rooms": "Kamers"
 }

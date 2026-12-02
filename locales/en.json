@@ -154,5 +154,6 @@
   "gate_open": "Open",
   "gate_closing": "Closing",
   "gate_stopped": "Stopped halfway",
-  "gate_unknown": "Unknown"
+  "gate_unknown": "Unknown",
+  "rooms": "Rooms"
 }

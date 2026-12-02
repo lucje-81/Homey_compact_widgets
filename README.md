@@ -64,6 +64,8 @@ On a tablet with 4 dashboard columns, six gauges take about the height of one st
 - Status: heating with modulation, hot water, standby, or the active alarms in red with a **Fault** label
 - Today's flow temperature curve from Homey Insights with the maximum and its time
 - Values: return, hot water and outside temperature, heat output, flow rate and gas use are chosen automatically; tap the card to choose any readable value yourself
+- The heating mode as a label in the card's header (Comfort orange, Reduced blue), one per heating circuit when there are two ("1 · Comfort", "2 · Reduced"); the current mode is preferred over the mode it is set to
+- **Rooms**: the room temperatures the boiler reports per circuit, with their current setpoint (blue when more than 0.5° below it, orange when more than 1° above). Room thermostats or temperature sensors chosen in the widget are listed there too instead of getting a card of their own
 - Tested against the [Weishaupt WTC app](https://github.com/lucje-81/Homey_weishaupt_direct): burner phase as status ("Burner on · 12.4 kW"), hot water priority shown in blue, fault text from the boiler, and the heating circuits with their target temperature and mode
 
 ## EV charger widget (v0.9)
