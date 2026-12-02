@@ -62,6 +62,7 @@
     .gatebig svg { width: 100%; max-width: 260px; height: auto; color: var(--homey-text-color, #222); }
     .gatebig .gtext { font-size: 16px; font-weight: 600; }
     .gatebig .gtext.moving { color: #d98a1c; }
+    .gatepanel { cursor: pointer; padding-top: 6px; }
     .gatebig .gsub { font-size: 11px; opacity: .65; font-variant-numeric: tabular-nums; }
   </style>
 </head>
@@ -121,8 +122,8 @@
         + '<path d="M8 46L80 8l72 38" /><path d="M18 41v66M142 41v66M4 107h152"/>'
         // inside the garage, and a car in it
         + '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="currentColor" fill-opacity=".10" stroke="none"/>'
-        + '<g opacity=".55" stroke-width="2"><path d="M46 96v-9l8-11h52l8 11v9z" fill="currentColor" fill-opacity=".12"/>'
-        + '<path d="M58 77l4-7h36l4 7"/><circle cx="56" cy="97" r="4.5" fill="currentColor" fill-opacity=".3"/><circle cx="104" cy="97" r="4.5" fill="currentColor" fill-opacity=".3"/></g>'
+        + '<g opacity=".55" stroke-width="2"><path d="M46 94v-7l8-11h52l8 11v7z" fill="currentColor" fill-opacity=".12"/>'
+        + '<path d="M58 77l4-7h36l4 7"/><circle cx="56" cy="94.5" r="4" fill="currentColor" fill-opacity=".3"/><circle cx="104" cy="94.5" r="4" fill="currentColor" fill-opacity=".3"/></g>'
         + '<path d="M' + x0 + ' ' + (y0 + H) + 'V' + y0 + 'H' + (x0 + W) + 'V' + (y0 + H) + '" stroke-width="2.6"/>';
       // the gate: up-and-over and sectional doors leave the opening upwards, a roller door rolls up into its box
       var h = Math.max(icon === 'roller' ? 0 : 3.5, H * (1 - p));
@@ -140,6 +141,17 @@
       }
       return out + '</svg>';
     }
+
+    // The large garage with the gate and its state. In the open tile's panel, or (setting "Always show gates large") on
+    // its own under the row of its tile, where tapping it opens the controls.
+    function bigGateHtml(d) {
+      var g = gateOf(d);
+      var gp = gateOpenness(g);
+      return '<div class="gatebig"><div data-gatebig="' + esc(d.id) + '" style="width:100%;display:flex;justify-content:center">'
+        + bigGate(bigIcon(d), gp == null ? 0 : gp) + '</div>'
+        + '<span class="gtext' + (gateMoving(g) ? ' moving' : '') + '">' + esc(d.name) + ' · ' + esc(gateText(g)) + '</span></div>';
+    }
+    function alwaysBig(d) { return state.settings.bigGate === true && !!gateOf(d); }
 
     // While a gate moves, redraw its icons a few times a second.
     var gateTimer = null;
@@ -271,13 +283,8 @@
           }).join('') + '</div>';
         }
       } else if (k === 'cover') {
-        var g = gateOf(d);
-        if (g) {
-          var gp = gateOpenness(g);
-          html += '<div class="gatebig"><div data-gatebig="' + esc(id) + '" style="width:100%;display:flex;justify-content:center">'
-            + bigGate(bigIcon(d), gp == null ? 0 : gp) + '</div>'
-            + '<span class="gtext' + (gateMoving(g) ? ' moving' : '') + '">' + esc(gateText(g)) + '</span></div>';
-        }
+        // shown above the row already when it is always shown large
+        if (gateOf(d) && !alwaysBig(d)) html += bigGateHtml(d);
         var row = '';
         if (has(d, 'garagedoor_closed')) {
           row = button(id, 'gopen', UI.up + esc(Homey.__('doOpen')), ' label') + button(id, 'gclose', UI.down + esc(Homey.__('doClose')), ' label');
@@ -312,7 +319,12 @@
       state.devices.forEach(function (d, i) {
         html += tileHtml(d);
         var endOfRow = (i % cols === cols - 1) || i === state.devices.length - 1;
-        if (endOfRow && openIdx >= i - (i % cols) && openIdx <= i) html += panelHtml(state.devices[openIdx]);
+        if (!endOfRow) return;
+        // gates always shown large: under their row, before any open panel
+        state.devices.slice(i - (i % cols), i + 1).forEach(function (x) {
+          if (alwaysBig(x)) html += '<div class="panel gatepanel" data-tile="' + esc(x.id) + '">' + bigGateHtml(x) + '</div>';
+        });
+        if (openIdx >= i - (i % cols) && openIdx <= i) html += panelHtml(state.devices[openIdx]);
       });
       root.innerHTML = html + '</div>';
       animateGates();
@@ -381,6 +393,8 @@
     function onClick(e) {
       var el = e.target.closest('[data-act]');
       if (el) return act(dev(el.getAttribute('data-id')), el.getAttribute('data-act'), el);
+      var big = e.target.closest('[data-tile]');
+      if (big) return togglePanel(dev(big.getAttribute('data-tile')));
       var tile = e.target.closest('.tile');
       if (!tile) return;
       var t = dev(tile.getAttribute('data-id'));

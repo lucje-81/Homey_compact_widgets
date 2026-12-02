@@ -1,4 +1,8 @@
 {
+  "0.12.1": {
+    "en": "Climate, covers and gates widget: option \"Always show gates large\" (the garage with the moving gate without tapping)",
+    "nl": "Widget Klimaat, rolluiken en poorten: optie \"Poorten altijd groot tonen\" (de garage met de bewegende poort zonder eerst te tikken)"
+  },
   "0.12.0": {
     "en": "Gates with end switches: link the door contacts (and optionally a status variable) in the app settings (Gates tab); the Climate, covers and gates widget then shows Closed / Opening / Open / Closing with a moving gate",
     "nl": "Poorten met eindcontacten: koppel de deurcontacten (en eventueel een statusvariabele) in de app-instellingen (tabblad Poorten); de widget Klimaat, rolluiken en poorten toont dan Is dicht / Gaat open / Is open / Gaat dicht met een bewegende poort"
