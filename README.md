@@ -77,6 +77,17 @@ On a tablet with 4 dashboard columns, six gauges take about the height of one st
 - **Start / Stop charging** button for chargers that can be switched from Homey (`evcharger_charging`)
 - Today's power curve with the peak and its time; values of your choice as in the other widgets
 
+## Appliances widget (v0.14)
+
+One card per dishwasher, washing machine or dryer:
+
+- What it is doing: *Off*, *Ready to start*, *Delayed start* (with when it starts), *Running*, *Paused*, *Finished* (green, "ready to be unloaded"), *Action needed* or *Error*
+- While running: the remaining time, when it will be done, a progress bar, and the program with its phase and options (temperature, spin speed, drying target)
+- An icon per kind whose drum turns (washer, dryer) or that sprays (dishwasher) while it runs
+- Setting *Only show appliances that are running or finished* leaves out what is off or idle
+
+Works with [Home Connect (Local)](https://homey.app/a/codes.lucasvdh.homeconnect) (Bosch/Siemens: `homeconnect_operation_state`, `homeconnect_program`, `homeconnect_program_progress`, `homeconnect_remaining_time`, phases) and [SmartThings Local](https://homey.app/a/com.lomohome.localthings) (Samsung: `localthings_machine_state`, `localthings_cycle_active`, `localthings_progress`, `localthings_remaining_minutes`, the cycle by name). A device on a smart plug alone shows *Running* while it draws more than 5 W.
+
 ## How to use
 
 1. Install the app (see below).

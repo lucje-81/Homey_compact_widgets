@@ -1,0 +1,108 @@
+{
+  "name": {
+    "en": "Appliances",
+    "nl": "Huishoudapparaten"
+  },
+  "devices": {
+    "type": "global",
+    "singular": false
+  },
+  "settings": [
+    {
+      "id": "title",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Title (optional)",
+        "nl": "Titel (optioneel)"
+      }
+    },
+    {
+      "id": "columns",
+      "type": "dropdown",
+      "value": "auto",
+      "title": {
+        "en": "Cards per row",
+        "nl": "Kaarten per rij"
+      },
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "Automatic",
+            "nl": "Automatisch"
+          }
+        },
+        {
+          "id": "1",
+          "title": {
+            "en": "1"
+          }
+        },
+        {
+          "id": "2",
+          "title": {
+            "en": "2"
+          }
+        },
+        {
+          "id": "3",
+          "title": {
+            "en": "3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "size",
+      "type": "dropdown",
+      "value": "M",
+      "title": {
+        "en": "Size",
+        "nl": "Grootte"
+      },
+      "values": [
+        {
+          "id": "S",
+          "title": {
+            "en": "Small",
+            "nl": "Klein"
+          }
+        },
+        {
+          "id": "M",
+          "title": {
+            "en": "Medium",
+            "nl": "Normaal"
+          }
+        },
+        {
+          "id": "L",
+          "title": {
+            "en": "Large",
+            "nl": "Groot"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hideIdle",
+      "type": "checkbox",
+      "value": false,
+      "title": {
+        "en": "Only show appliances that are running or finished",
+        "nl": "Alleen apparaten tonen die bezig of klaar zijn"
+      },
+      "hint": {
+        "en": "Appliances that are off or idle are left out, so the widget only shows what needs your attention.",
+        "nl": "Apparaten die uit staan of niets doen, worden weggelaten: de widget toont alleen wat je aandacht vraagt."
+      }
+    }
+  ],
+  "api": {
+    "getState": {
+      "method": "GET",
+      "path": "/state"
+    }
+  }
+}

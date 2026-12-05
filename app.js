@@ -14,6 +14,18 @@ const CONTROL_CAPABILITIES = [
 const READ_ONLY = ['measure_temperature', 'alarm_contact'];
 // Capabilities without a value (a press, e.g. an impulse relay for a gate): only reported as present
 const ACTION_CAPABILITIES = ['button'];
+// Household appliances (widget "Appliances"): what Home Connect (Local, Bosch/Siemens) and SmartThings Local
+// (Samsung) report about a running program, plus power where a device (or its plug) measures it.
+const APPLIANCE_CAPABILITIES = [
+  'onoff', 'measure_power',
+  'homeconnect_operation_state', 'homeconnect_door_state', 'homeconnect_program', 'homeconnect_selected_program',
+  'homeconnect_program_progress', 'homeconnect_remaining_time', 'homeconnect_elapsed_time', 'homeconnect_start_in_relative',
+  'homeconnect_program_phase', 'homeconnect_dryer_process_phase', 'homeconnect_drying_target',
+  'localthings_power_state', 'localthings_machine_state', 'localthings_cycle_active', 'localthings_progress',
+  'localthings_remaining_minutes', 'localthings_wash_cycle', 'localthings_wash_cycle_t00', 'localthings_dry_cycle',
+  'localthings_dry_cycle_t00', 'localthings_dish_cycle', 'localthings_wash_temperature', 'localthings_spin_speed',
+  'localthings_operation_state',
+];
 const SETTABLE = [...CONTROL_CAPABILITIES.filter((c) => !READ_ONLY.includes(c)), ...ACTION_CAPABILITIES];
 const ICONS_KEY = 'icons';
 const FIELDS_KEY = 'energyFields';
@@ -466,6 +478,41 @@ class CompactWidgetsApp extends Homey.App {
   }
 
   /** Set one capability of a device (only the capabilities the widget offers). */
+  /** State for the Appliances widget: the appliance capabilities of each device, with the names of enum values. */
+  async getApplianceState(ids) {
+    const devices = [];
+    let added = false;
+    for (const id of ids) {
+      try {
+        const device = await this.api.devices.getDevice({ id });
+        const caps = {};
+        const titles = {};
+        for (const capId of APPLIANCE_CAPABILITIES) {
+          const capability = device.capabilitiesObj && device.capabilitiesObj[capId];
+          if (!capability) continue;
+          const key = `${id}|${capId}`;
+          if (!this.controlKeys.has(key)) {
+            this.controlKeys.add(key);
+            added = true;
+          }
+          caps[capId] = key in this.values ? this.values[key] : capability.value;
+          if (Array.isArray(capability.values)) {
+            titles[capId] = {};
+            for (const v of capability.values) titles[capId][v.id] = v.title || v.id;
+          }
+        }
+        devices.push({
+          id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps, titles,
+          available: device.available !== false,
+        });
+      } catch (err) {
+        devices.push({ id, name: '?', missing: true, caps: {}, titles: {} });
+      }
+    }
+    if (added) await this.queueSync();
+    return { devices, language: this.homey.i18n.getLanguage(), now: Date.now() };
+  }
+
   async setControlValue({ deviceId, capability, value }) {
     const target = typeof capability === 'string' && /^target_temperature(\.[\w-]+)?$/.test(capability);
     if (!deviceId || !(SETTABLE.includes(capability) || target || capability === 'evcharger_charging')) throw new Error('Not allowed');
