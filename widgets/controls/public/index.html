@@ -189,6 +189,8 @@
       if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
       else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
     }
+    // A font that loads late, or text that wraps differently, changes the height after a redraw: report it again
+    if (window.ResizeObserver) new ResizeObserver(function () { if (state.ready) finish(); }).observe(document.getElementById('root'));
 
     // Send a value; ignore echoes of this capability for a moment so sliders do not jump back
     function send(id, cap, value) {

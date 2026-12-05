@@ -76,6 +76,8 @@
         Homey.setHeight(height);
       }
     }
+    // A font that loads late, or text that wraps differently, changes the height after a redraw: report it again
+    if (window.ResizeObserver) new ResizeObserver(function () { if (state.ready) finish(); }).observe(document.getElementById('root'));
 
     function onHomeyReady(Homey) {
       state.settings = Homey.getSettings() || {};
