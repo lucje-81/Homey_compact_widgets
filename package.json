@@ -1,6 +1,6 @@
 {
   "name": "compact.widgets",
-  "version": "0.16.6",
+  "version": "0.17.0",
   "main": "app.js",
   "license": "MIT",
   "engines": {
