@@ -99,17 +99,40 @@
       }
     },
     {
-      "id": "expandWhenOn",
-      "type": "checkbox",
-      "value": false,
+      "id": "details",
+      "type": "dropdown",
+      "value": "tap",
       "title": {
-        "en": "Show details while the appliance is on",
-        "nl": "Details tonen zolang het toestel aan staat"
+        "en": "Details",
+        "nl": "Details"
       },
       "hint": {
-        "en": "A card opens by itself when its appliance is on and closes when it is off. Tapping still opens or closes it.",
-        "nl": "Een kaart klapt vanzelf open als het toestel aan staat en dicht als het uit is. Tikken klapt ze nog steeds open of dicht."
-      }
+        "en": "When a card shows its details (tiles and buttons).",
+        "nl": "Wanneer een kaart haar details (tegels en knoppen) toont."
+      },
+      "values": [
+        {
+          "id": "tap",
+          "title": {
+            "en": "After a tap",
+            "nl": "Na tikken"
+          }
+        },
+        {
+          "id": "on",
+          "title": {
+            "en": "While the appliance is on",
+            "nl": "Zolang het toestel aan staat"
+          }
+        },
+        {
+          "id": "always",
+          "title": {
+            "en": "Always",
+            "nl": "Altijd"
+          }
+        }
+      ]
     }
   ],
   "api": {

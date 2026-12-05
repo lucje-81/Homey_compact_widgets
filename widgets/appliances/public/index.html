@@ -25,6 +25,7 @@
     .card.st-off, .card.st-unknown { --a: #8a8f98; }
     .card.na { opacity: .5; }
     .card.open { cursor: default; }
+    .card.fixed .top { cursor: default; }
     /* a finished appliance: a soft light passes over the card now and then */
     .card.st-finished::after { content: ""; position: absolute; inset: 0; pointer-events: none;
       background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%);
@@ -375,11 +376,14 @@
       paused: 'appl_paused', action: 'appl_action', finished: 'appl_finished', error: 'appl_error', unknown: 'appl_unknown' };
     function emptyText(kind) { return Homey.__(kind === 'dishwasher' ? 'appl_empty_dish' : kind === 'dryer' ? 'appl_empty_dryer' : 'appl_empty_washer'); }
 
-    // Open cards: one at a time after a tap; with "show details while on", every appliance that is on,
-    // unless a tap said otherwise since it last switched on or off
+    // Open cards: one at a time after a tap; "while on": every appliance that is on, unless a tap said otherwise
+    // since it last switched on or off; "always": every card, and a tap changes nothing
     function isOn(st) { return st !== 'off' && st !== 'unknown'; }
+    function detailsMode() { var m = state.settings.details; return m === 'on' || m === 'always' ? m : state.settings.expandWhenOn ? 'on' : 'tap'; }
     function isOpen(d, st) {
-      if (!state.settings.expandWhenOn) return state.open === d.id;
+      var mode = detailsMode();
+      if (mode === 'always') return !d.missing;
+      if (mode === 'tap') return state.open === d.id;
       var m = state.manual[d.id];
       if (m && m.on === isOn(st)) return m.open;
       if (m) delete state.manual[d.id];
@@ -391,7 +395,7 @@
       var program = programOf(d, st), phase = phaseOf(d), extras = extrasOf(d);
       var progress = progressOf(d), remaining = remainingOf(d);
       var door = val(d, 'homeconnect_door_state');
-      var cls = 'card st-' + st + (d.missing || d.available === false ? ' na' : '') + (isOpen(d, st) ? ' open' : '');
+      var cls = 'card st-' + st + (d.missing || d.available === false ? ' na' : '') + (isOpen(d, st) ? ' open' : '') + (detailsMode() === 'always' ? ' fixed' : '');
       var word = Homey.__(({ idle: 'appl_chip_idle', ready: 'appl_chip_ready', delayed: 'appl_chip_delayed' })[st] || STATE_KEYS[st]);
       var eyebrow = null, headline = esc(word), sub = [];
       var isWord = true;
@@ -538,7 +542,8 @@
       // a tap inside the open details (not on a button) leaves them open
       if (e.target.closest('.detail')) return;
       var st = stateOf(d), was = isOpen(d, st);
-      if (state.settings.expandWhenOn) {
+      if (detailsMode() === 'always') return;
+      if (detailsMode() === 'on') {
         // a tap overrides the setting for this card, until the appliance switches on or off
         state.manual[d.id] = { open: !was, on: isOn(st) };
       } else {

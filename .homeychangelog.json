@@ -1,4 +1,8 @@
 {
+  "0.15.4": {
+    "en": "Appliances widget: setting Details – after a tap, while the appliance is on, or always",
+    "nl": "Widget Huishoudapparaten: instelling Details – na tikken, zolang het toestel aan staat, of altijd"
+  },
   "0.15.3": {
     "en": "Appliances widget: new setting to show the details while an appliance is on",
     "nl": "Widget Huishoudapparaten: nieuwe instelling om de details te tonen zolang een toestel aan staat"
