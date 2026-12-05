@@ -24,8 +24,12 @@ const APPLIANCE_CAPABILITIES = [
   'localthings_power_state', 'localthings_machine_state', 'localthings_cycle_active', 'localthings_progress',
   'localthings_remaining_minutes', 'localthings_wash_cycle', 'localthings_wash_cycle_t00', 'localthings_dry_cycle',
   'localthings_dry_cycle_t00', 'localthings_dish_cycle', 'localthings_wash_temperature', 'localthings_spin_speed',
-  'localthings_operation_state',
+  'localthings_operation_state', 'localthings_cycle_control',
+  'homeconnect_remote_start', 'homeconnect_remote_control_active', 'homeconnect_child_lock',
+  'homeconnect_energy_forecast', 'homeconnect_water_forecast', 'homeconnect_machine_care_runs_left', 'homeconnect_program_count_started',
 ];
+// What the Appliances widget may change: power, and a Samsung cycle's start / pause / stop.
+const APPLIANCE_COMMANDS = { onoff: [true, false], localthings_cycle_control: ['start', 'pause', 'stop'] };
 const SETTABLE = [...CONTROL_CAPABILITIES.filter((c) => !READ_ONLY.includes(c)), ...ACTION_CAPABILITIES];
 const ICONS_KEY = 'icons';
 const FIELDS_KEY = 'energyFields';
@@ -515,6 +519,12 @@ class CompactWidgetsApp extends Homey.App {
 
   async setControlValue({ deviceId, capability, value }) {
     const target = typeof capability === 'string' && /^target_temperature(\.[\w-]+)?$/.test(capability);
+    const command = APPLIANCE_COMMANDS[capability];
+    if (command && capability !== 'onoff') {
+      if (!deviceId || !command.includes(value)) throw new Error('Not allowed');
+      await this.api.devices.setCapabilityValue({ deviceId, capabilityId: capability, value });
+      return true;
+    }
     if (!deviceId || !(SETTABLE.includes(capability) || target || capability === 'evcharger_charging')) throw new Error('Not allowed');
     if (target && (typeof value !== 'number' || !Number.isFinite(value))) throw new Error('Not allowed');
     if (capability === 'evcharger_charging' && typeof value !== 'boolean') throw new Error('Not allowed');

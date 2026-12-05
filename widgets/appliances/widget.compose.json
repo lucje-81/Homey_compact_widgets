@@ -103,6 +103,10 @@
     "getState": {
       "method": "GET",
       "path": "/state"
+    },
+    "setValue": {
+      "method": "POST",
+      "path": "/set"
     }
   }
 }

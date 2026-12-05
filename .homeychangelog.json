@@ -1,4 +1,8 @@
 {
+  "0.14.1": {
+    "en": "Appliances widget: tap a card for its details (door, remote start, expected energy and water use, programs until machine care …) with buttons to start, pause or stop a Samsung cycle or switch an appliance on or off; names no longer cut off",
+    "nl": "Widget Huishoudapparaten: tik op een kaart voor de details (deur, starten op afstand, verwacht energie- en waterverbruik, programma's tot machineverzorging …) met knoppen om een Samsung-programma te starten, pauzeren of stoppen of een apparaat aan of uit te zetten; namen worden niet meer afgekapt"
+  },
   "0.14.0": {
     "en": "New widget Appliances: dishwashers, washing machines and dryers (Home Connect Local, SmartThings Local) with their state, program, progress, remaining time and when they will be done",
     "nl": "Nieuwe widget Huishoudapparaten: vaatwassers, wasmachines en droogkasten (Home Connect Local, SmartThings Local) met status, programma, voortgang, resterende tijd en wanneer ze klaar zijn"

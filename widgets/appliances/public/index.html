@@ -17,8 +17,11 @@
     .head { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .icon { flex: none; width: var(--icon); height: var(--icon); }
     .icon svg { width: 100%; height: 100%; overflow: visible; }
-    .name { flex: 1; min-width: 0; font-size: var(--name); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chip { flex: none; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 9px; background: rgba(127,127,127,.18); white-space: nowrap; }
+    /* The name may take two lines, so the (short) state label beside it fits whole. */
+    .name { flex: 1 1 auto; min-width: 0; font-size: var(--name); font-weight: 600; line-height: 1.2; overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+    .chip { flex: none; max-width: 60%; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 9px; background: rgba(127,127,127,.18);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chip.running { background: rgba(58,123,213,.2); color: #3a7bd5; }
     .chip.paused, .chip.delayed { background: rgba(217,138,28,.2); color: #c27a12; }
     .chip.finished { background: rgba(46,160,90,.22); color: #23874a; }
@@ -37,6 +40,20 @@
     .info .pc { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .8; }
     .quiet { margin-top: 4px; font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
+    .card { cursor: pointer; }
+    .card.open { cursor: default; }
+    .card.open .head, .card.open .main, .card.open .bar, .card.open .info, .card.open .quiet { cursor: pointer; }
+    .detail { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.25); }
+    .rows { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 3px 10px; font-size: 12px; }
+    .rows .l { opacity: .65; white-space: nowrap; }
+    .rows .v { font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; gap: 6px; margin-top: 9px; }
+    .actions button { flex: 1; height: 36px; border: none; border-radius: 10px; background: rgba(127,127,127,.2); color: inherit;
+      font-size: 13px; font-weight: 600; cursor: pointer; }
+    .actions button.primary { background: #3a7bd5; color: #fff; }
+    .actions button.stop { background: rgba(224,67,63,.85); color: #fff; }
+    .actions button[disabled] { opacity: .5; }
+    .note { margin-top: 7px; font-size: 11px; opacity: .65; line-height: 1.35; }
 
     /* Moving parts: the drum turns while a washer or dryer runs, a dishwasher sprays */
     .spin { transform-box: fill-box; transform-origin: center; animation: drum 2.4s linear infinite; }
@@ -57,7 +74,7 @@
     // Household appliances: dishwashers, washing machines and dryers, from Home Connect (Local) (Bosch/Siemens) and
     // SmartThings Local (Samsung), and other apps with similar capabilities. One card per appliance: what it does,
     // its program and phase, how far along it is, how long it still takes and when it will be done.
-    var state = { devices: [], settings: {}, language: null, ready: false, lastHeight: 0, clockOffset: 0 };
+    var state = { devices: [], settings: {}, language: null, ready: false, lastHeight: 0, clockOffset: 0, open: null, busy: {} };
     var MIN_WIDTH = { S: 150, M: 180, L: 220 };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -220,8 +237,12 @@
       var door = val(d, 'homeconnect_door_state');
       var cls = 'card' + (d.missing || d.available === false ? ' na' : '') + (st === 'finished' ? ' done' : '') + (st === 'error' || st === 'action' ? ' alert' : '');
       var chip = Homey.__(STATE_KEYS[st]);
-      var html = '<div class="' + cls + '"><div class="head"><span class="icon">' + iconSvg(kind, st) + '</span>'
-        + '<span class="name">' + esc(d.name) + '</span><span class="chip ' + st + '">' + esc(chip) + '</span></div>';
+      // in the label beside the name, a short word (the full text is in the details)
+      var shortLabel = { idle: 'appl_chip_idle', ready: 'appl_chip_ready', delayed: 'appl_chip_delayed' }[st];
+      var chipText = shortLabel ? Homey.__(shortLabel) : chip;
+      if (state.open === d.id) cls += ' open';
+      var html = '<div class="' + cls + '" data-id="' + esc(d.id) + '"><div class="head"><span class="icon">' + iconSvg(kind, st) + '</span>'
+        + '<span class="name">' + esc(d.name) + '</span><span class="chip ' + st + '">' + esc(chipText) + '</span></div>';
       var detail = [program, phase].concat(extras).filter(Boolean).join(' · ');
 
       if (st === 'running' || st === 'paused') {
@@ -249,7 +270,83 @@
         if (w != null && w >= 1) quiet.push(Math.round(w) + ' W');
         if (quiet.length) html += '<div class="quiet">' + esc(quiet.join(' · ')) + '</div>';
       }
+      if (state.open === d.id) html += detailHtml(d, kind, st, program, phase, extras, progress, remaining);
       return html + '</div>';
+    }
+
+    // ---- Details, after a tap: everything the appliance reports, and what can be done from here ----
+    function yesNo(v) { return Homey.__(v ? 'appl_yes' : 'appl_no'); }
+    function detailHtml(d, kind, st, program, phase, extras, progress, remaining) {
+      var rows = [];
+      var add = function (label, value) { if (value != null && value !== '') rows.push([Homey.__(label), value]); };
+      add('appl_state', Homey.__(STATE_KEYS[st]));
+      add('appl_program', program);
+      add('appl_phase', phase);
+      if (extras.length) add('appl_options', extras.join(' · '));
+      if (progress != null && (st === 'running' || st === 'paused')) add('appl_progress', Math.round(progress) + '%');
+      var elapsed = num(val(d, 'homeconnect_elapsed_time'));
+      if (elapsed != null && elapsed > 0) add('appl_elapsed', duration(elapsed));
+      if (remaining != null && (st === 'running' || st === 'paused')) { add('appl_remaining', duration(remaining)); add('appl_done_at', clock(remaining)); }
+      var startIn = num(val(d, 'homeconnect_start_in_relative'));
+      if (st === 'delayed' && startIn != null) add('appl_starts_at', clock(startIn));
+      if (has(d, 'homeconnect_door_state')) add('appl_door', titleOf(d, 'homeconnect_door_state'));
+      if (has(d, 'homeconnect_remote_start')) add('appl_remote_start', yesNo(val(d, 'homeconnect_remote_start')));
+      if (has(d, 'homeconnect_child_lock')) add('appl_child_lock', yesNo(val(d, 'homeconnect_child_lock')));
+      var w = num(val(d, 'measure_power'));
+      if (w != null) add('appl_power', Math.round(w) + ' W');
+      var ef = num(val(d, 'homeconnect_energy_forecast')), wf = num(val(d, 'homeconnect_water_forecast'));
+      if (ef != null && ef > 0) add('appl_energy_forecast', Math.round(ef) + '%');
+      if (wf != null && wf > 0) add('appl_water_forecast', Math.round(wf) + '%');
+      var care = num(val(d, 'homeconnect_machine_care_runs_left'));
+      if (care != null) add('appl_machine_care', String(care));
+      var count = num(val(d, 'homeconnect_program_count_started'));
+      if (count != null) add('appl_programs_run', String(count));
+      var html = '<div class="detail"><div class="rows">' + rows.map(function (r) {
+        return '<span class="l">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span>';
+      }).join('') + '</div>';
+      // Buttons: a Samsung cycle can be started, paused and stopped; a Home Connect appliance only switched on or off
+      // (starting a program needs remote start allowed on the appliance, and is left to flows).
+      var buttons = [];
+      var busy = state.busy[d.id];
+      if (has(d, 'localthings_cycle_control')) {
+        if (st === 'running') buttons.push(['pause', 'appl_pause', ''], ['stop', 'appl_stop', 'stop']);
+        else if (st === 'paused') buttons.push(['start', 'appl_resume', 'primary'], ['stop', 'appl_stop', 'stop']);
+        else if (st !== 'off') buttons.push(['start', 'appl_start', 'primary']);
+      }
+      if (has(d, 'onoff') && st !== 'running' && st !== 'paused') {
+        buttons.push([val(d, 'onoff') === false ? 'on' : 'off', val(d, 'onoff') === false ? 'appl_turn_on' : 'appl_turn_off', '']);
+      }
+      if (buttons.length) {
+        html += '<div class="actions">' + buttons.map(function (b) {
+          return '<button data-act="' + b[0] + '" class="' + b[2] + '"' + (busy ? ' disabled' : '') + '>' + esc(Homey.__(b[1])) + '</button>';
+        }).join('') + '</div>';
+      }
+      if (has(d, 'localthings_cycle_control') && st !== 'running' && st !== 'paused' && st !== 'off') html += '<div class="note">' + esc(Homey.__('appl_start_note')) + '</div>';
+      return html + '</div>';
+    }
+
+    function command(d, act) {
+      var body = act === 'on' || act === 'off'
+        ? { deviceId: d.id, capability: 'onoff', value: act === 'on' }
+        : { deviceId: d.id, capability: 'localthings_cycle_control', value: act };
+      state.busy[d.id] = true;
+      render();
+      Homey.api('POST', '/set', body)
+        .catch(function (err) { Homey.alert ? Homey.alert(err && err.message ? err.message : String(err)) : null; })
+        .then(function () { state.busy[d.id] = false; render(); });
+    }
+
+    function onClick(e) {
+      var card = e.target.closest('.card');
+      if (!card) return;
+      var d = dev(card.getAttribute('data-id'));
+      if (!d) return;
+      var btn = e.target.closest('button[data-act]');
+      if (btn) { if (!btn.disabled) command(d, btn.getAttribute('data-act')); return; }
+      // a tap inside the open details (not on a button) leaves them open
+      if (e.target.closest('.detail')) return;
+      state.open = state.open === d.id ? null : d.id;
+      render();
     }
 
     function columns(n) {
@@ -322,6 +419,7 @@
       state.settings = Homey.getSettings() || {};
       var root = document.getElementById('root');
       Homey.on('values', onValues);
+      root.addEventListener('click', onClick);
       var lastWidth = root.clientWidth;
       window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
       // "Done at" moves with the clock; the appliances report their remaining time every minute or so anyway.
