@@ -9,69 +9,98 @@
     body { margin: 0; color: var(--homey-text-color, #222);
       font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-    .title { font-size: 14px; font-weight: 600; margin: 0 0 4px 2px; }
-    .grid { display: grid; gap: 6px; --big: 24px; --name: 13px; --val: 13px; }
-    .grid.size-S { --big: 20px; --name: 12px; --val: 12px; }
-    .grid.size-L { --big: 30px; --name: 14px; --val: 15px; }
-    .card { min-width: 0; padding: 8px 10px 9px; border-radius: 12px; background: rgba(127,127,127,.12); cursor: pointer; }
+    .title { font-size: 14px; font-weight: 600; margin: 0 0 6px 2px; }
+    .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
+
+    /* ---- Card look shared with the Appliances widget: a drawing in a ring, a colour per state, tiles ---- */
+    .grid { display: grid; gap: 8px; align-items: start; --art: 62px; --big: 25px; --name: 12px; }
+    .grid.size-S { --art: 50px; --big: 21px; --name: 11px; }
+    .grid.size-L { --art: 80px; --big: 31px; --name: 13px; }
+    .card { --a: #7d8796; --tint: rgba(127,127,127,.07); position: relative; overflow: hidden; min-width: 0; padding: 10px 11px;
+      border-radius: 16px; cursor: pointer; border: 1px solid rgba(127,127,127,.14); container-type: inline-size;
+      background: linear-gradient(140deg, var(--tint) 0%, rgba(127,127,127,.06) 75%); transition: background .4s; }
     .card.na { opacity: .5; }
-    .head { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .head svg { flex: none; width: 22px; height: 22px; }
-    .name { flex: 1; min-width: 0; font-size: var(--name); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chip { flex: none; font-size: 11px; font-weight: 600; padding: 2px 6px 2px 4px; border-radius: 9px; background: rgba(127,127,127,.18);
-      display: flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
-    .chip svg { width: 16px; height: 16px; }
-    .main { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 4px; }
-    .big { font-size: var(--big); font-weight: 650; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .big small { font-size: .55em; font-weight: 600; margin-left: 2px; opacity: .8; }
-    .side { text-align: right; min-width: 0; }
-    .side .l { font-size: 10.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .side .v { font-size: var(--val); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .bat { position: relative; height: 8px; border-radius: 4px; background: rgba(127,127,127,.22); margin-top: 7px; overflow: hidden; }
-    .bat i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
-    .curve { display: block; width: 100%; height: 34px; margin-top: 7px; overflow: visible; }
-    .curve-meta { display: flex; justify-content: space-between; font-size: 10px; opacity: .55; margin-top: 1px; font-variant-numeric: tabular-nums; }
-    .stats { display: grid; grid-template-columns: repeat(var(--sc, 2), minmax(0, 1fr)); gap: 5px 10px; margin-top: 8px; }
-    .stat { min-width: 0; }
-    .stat .l { font-size: 10.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .stat .v { font-size: var(--val); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .art { flex: none; width: var(--art); height: var(--art); }
+    .art svg { width: 100%; height: 100%; overflow: visible; display: block; }
+    .txt { flex: 1 1 auto; min-width: 0; }
+    .name { font-size: var(--name); font-weight: 600; opacity: .72; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .eyebrow { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--a); white-space: nowrap; min-width: 0; }
+    .eyebrow span { overflow: hidden; text-overflow: ellipsis; }
+    .eyebrow i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--a); }
+    .card.live .eyebrow i { animation: pulse 1.6s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--a); opacity: 1; } 50% { box-shadow: 0 0 0 4px transparent; opacity: .55; } }
+    .headline { font-size: var(--big); font-weight: 700; line-height: 1.08; letter-spacing: -.01em; margin-top: 1px;
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .headline small { font-size: .5em; font-weight: 600; margin-left: 3px; opacity: .65; letter-spacing: 0; }
+    .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; opacity: .78; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .sub b { font-weight: 700; }
+    @container (max-width: 250px) {
+      .top { flex-direction: column; gap: 6px; text-align: center; padding-top: 2px; }
+      .art { width: calc(var(--art) * 1.22); height: calc(var(--art) * 1.22); }
+      .txt { width: 100%; }
+      .eyebrow, .pills { justify-content: center; }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .ring-track { fill: none; stroke: rgba(127,127,127,.18); stroke-width: 3.5; }
+    .ring { fill: none; stroke: var(--a); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dasharray .8s ease; }
+    .ring.blink { animation: blink 1.4s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+    .body { fill: rgba(127,127,127,.15); }
+    .badge circle { fill: var(--a); stroke: var(--homey-background-color, #fff); stroke-width: 2; }
+    .badge path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .badge .f { fill: #fff; stroke: none; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 92px), 1fr)); gap: 6px; margin-top: 9px; }
+    .tile { min-width: 0; padding: 7px 4px 6px; border-radius: 11px; background: rgba(127,127,127,.1); text-align: center; }
+    .tile svg { width: 18px; height: 18px; fill: none; stroke: var(--a); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; margin: 0 auto 3px; }
+    .tile .v { font-size: 13.5px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .tile .v small { font-size: .72em; font-weight: 600; opacity: .7; margin-left: 2px; }
+    .tile .l { font-size: 10px; opacity: .62; line-height: 1.2; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+    .group-label { margin: 11px 2px 0; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
+    .curve { display: block; width: 100%; height: 38px; margin-top: 9px; overflow: visible; }
+    .curve-meta { display: flex; justify-content: space-between; font-size: 10px; opacity: .6; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .na .art svg, .card.dim .art svg { filter: grayscale(.85); opacity: .6; }
+    @media (prefers-reduced-motion: reduce) { .card *, .card::after { animation: none !important; } }
+
+    /* Charger: charging (green), discharging (purple), paused (orange), plugged in (blue), not plugged in (neutral) */
+    .card.st-charging { --a: #3f9b2d; --tint: rgba(63,155,45,.19); }
+    .card.st-discharging { --a: #8a5cd6; --tint: rgba(138,92,214,.18); }
+    .card.st-paused { --a: #e0861d; --tint: rgba(224,134,29,.17); }
+    .card.st-pluggedIn { --a: #3a7bd5; --tint: rgba(58,123,213,.15); }
+    .card.st-pluggedOut, .card.st-notCharging { --a: #7d8fa3; --tint: rgba(125,143,163,.09); }
+    .flow { fill: none; stroke: #7dff7a; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1.5 5; animation: flow .9s linear infinite; animation-delay: var(--t, 0s); }
+    .st-discharging .flow { stroke: #c9a5ff; animation-direction: reverse; }
+    @keyframes flow { to { stroke-dashoffset: -6.5; } }
+    .bolt { animation: boltp 1.6s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes boltp { 50% { opacity: .45; } }
+    .carglow { animation: cglow 2.4s ease-in-out infinite alternate; animation-delay: var(--t, 0s); }
+    @keyframes cglow { from { opacity: .15; } to { opacity: .55; } }
+    .phases { display: grid; gap: 4px; margin-top: 9px; padding: 7px 9px; border-radius: 11px; background: rgba(127,127,127,.1); }
+    .ph { display: grid; grid-template-columns: 18px 1fr 48px; align-items: center; gap: 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .ph .lab { opacity: .65; font-weight: 700; }
+    .ph .bar { position: relative; height: 7px; border-radius: 4px; background: rgba(127,127,127,.22); overflow: hidden; }
+    .ph .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--a); transition: width .6s ease; }
+    .ph .a { text-align: right; font-weight: 700; }
+    .go { width: 100%; height: 40px; margin-top: 9px; border: none; border-radius: 20px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 7px; color: #fff; transition: transform .1s; }
+    .go:active { transform: scale(.97); }
+    .go.start { background: #3f9b2d; box-shadow: 0 3px 10px -3px #3f9b2d; }
+    .go.stop { background: #e0433f; }
+    .go svg { width: 15px; height: 15px; }
+    .go[disabled] { opacity: .5; }
     .edit { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.25); cursor: default; }
     .edit .hint { font-size: 11px; opacity: .7; margin-bottom: 6px; }
     .opts { display: flex; flex-wrap: wrap; gap: 5px; }
     .opt { font-size: 12px; padding: 6px 9px; border-radius: 14px; background: rgba(127,127,127,.18); cursor: pointer; max-width: 100%;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .opt span { opacity: .6; margin-left: 4px; font-variant-numeric: tabular-nums; }
-    .opt.sel { background: #3a7bd5; color: #fff; }
+    .opt.sel { background: var(--a, #3a7bd5); color: #fff; }
     .opt.sel span { opacity: .85; }
     .opt b { display: inline-block; min-width: 14px; font-size: 10px; margin-right: 3px; }
     .actions { display: flex; gap: 6px; margin-top: 8px; }
     .actions button { flex: 1; height: 36px; border: none; border-radius: 10px; background: rgba(127,127,127,.2); color: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .actions button.primary { background: #3a7bd5; color: #fff; }
-    .tgt { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
-    .tgt button { width: 34px; height: 30px; border: none; border-radius: 9px; background: rgba(127,127,127,.2); color: inherit;
-      font-size: 18px; font-weight: 600; line-height: 1; cursor: pointer; }
-    .tgt button:active { background: rgba(127,127,127,.38); }
-    .tgt .t { min-width: 54px; text-align: center; font-size: var(--val); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .tgt .lbl { font-size: 10.5px; opacity: .65; margin-right: 2px; }
-    .status { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
-    .status svg { flex: none; width: 15px; height: 15px; }
-    .status span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .alarm { background: rgba(224,67,63,.9); color: #fff; }
-    .chip.st { color: #fff; }
-    .phases { display: grid; gap: 3px; min-width: 96px; flex: 0 1 46%; }
-    .ph { display: grid; grid-template-columns: 16px 1fr 44px; align-items: center; gap: 5px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
-    .ph .lab { opacity: .65; }
-    .ph .bar { position: relative; height: 6px; border-radius: 3px; background: rgba(127,127,127,.22); overflow: hidden; }
-    .ph .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
-    .ph .a { text-align: right; font-weight: 600; }
-    .session { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 7px; font-size: 12px; font-variant-numeric: tabular-nums; }
-    .session .l { opacity: .65; margin-right: 4px; }
-    .session b { font-weight: 600; }
-    .go { width: 100%; height: 38px; margin-top: 8px; border: none; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 6px; color: #fff; }
-    .go svg { width: 16px; height: 16px; }
-    .go[disabled] { opacity: .5; }
-    .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
   </style>
 </head>
 <body class="homey-widget-small">
@@ -184,11 +213,98 @@
       return Math.max(1, Math.min(Math.floor((width + 6) / ((MIN_WIDTH[s.size] || MIN_WIDTH.M) + 6)), n, 3));
     }
 
-    function plugIcon(colour) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="' + colour + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'
-        + '<rect x="3.5" y="3" width="10" height="18" rx="2"/><path d="M3.5 9h10"/><path d="M9.3 11.3l-2 3h2.6l-1.9 3" stroke-width="1.5"/>'
-        + '<path d="M13.5 12h2.2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8.5l-2-2"/><path d="M19.5 6.5V4"/></svg>';
+
+    // ---- Tiles: an icon for a value, from its unit, id or title ----
+    var TILE_ICONS = {
+      temp: 'M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v7',
+      bolt: 'M13 2L5 13h6l-1 9 8-11h-6z',
+      meter: 'M4 16a8 8 0 1 1 16 0M12 16l4-5',
+      drop: 'M12 3s-6 6.5-6 10.5a6 6 0 0 0 12 0C18 9.5 12 3 12 3z',
+      flame: 'M12 2.5c.5 3.2 4.8 5.3 4.8 10.2a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.6 2.3-4.9.3 1.6 1 2.6 2 3 .1-3.2-.1-5.6.5-8.3z',
+      wave: 'M3 12c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2 4-2',
+      current: 'M4 12h4l2-5 4 10 2-5h4',
+      battery: 'M3.5 7h15v10h-15zM20.5 10.5v3',
+      sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
+      house: 'M4 11l8-7 8 7v9H4zM10 20v-5h4v5',
+      grid: 'M12 3l-5 18M12 3l5 18M8 8h8M6.5 14h11',
+      clock: 'M12 7.5V12l3 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',
+      info: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 11v5.5M12 7.8h.01',
+      flow: 'M3 9h12a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3',
+      room: 'M4 20V9l8-5 8 5v11M9 20v-6h6v6',
+    };
+    function iconOf(c) {
+      var u = String(c.units || ''), t = (c.id + ' ' + (c.title || '')).toLowerCase();
+      var key = /°/.test(u) || /temperature/.test(c.id) ? 'temp'
+        : /bar/i.test(u) || /pressure|druk/.test(t) ? 'meter'
+        : /m³|m3/i.test(u) || /gas/.test(t) ? 'flame'
+        : /l\/h|l\/min/i.test(u) ? 'drop'
+        : /kwh/i.test(u) ? (/grid|import|export|net/.test(t) ? 'grid' : /home|load|house|verbruik/.test(t) ? 'house' : /pv|solar|yield|opbrengst/.test(t) ? 'sun' : 'bolt')
+        : /^w$|kw/i.test(u) ? (/grid|net/.test(t) ? 'grid' : /home|load|house/.test(t) ? 'house' : /pv|solar|string/.test(t) ? 'sun' : 'bolt')
+        : /^v$/i.test(u) ? 'wave' : /^a$/i.test(u) ? 'current' : /hz/i.test(u) ? 'wave'
+        : /battery/.test(t) ? 'battery' : /%/.test(u) ? 'meter' : /h$|min|time|uur/.test(u + ' ' + t) ? 'clock' : 'info';
+      return '<svg viewBox="0 0 24 24"><path d="' + TILE_ICONS[key] + '"/></svg>';
     }
+    function tileHtml(icon, value, unit, label, extraAttr) {
+      return '<div class="tile"' + (extraAttr || '') + '>' + icon + '<div class="v">' + esc(value) + (unit ? '<small>' + esc(unit) + '</small>' : '') + '</div>'
+        + '<div class="l">' + esc(label) + '</div></div>';
+    }
+    function ringSvg(fraction, extraClass) {
+      var C = 2 * Math.PI * 29.5;
+      var out = '<circle class="ring-track" cx="32" cy="32" r="29.5"/>';
+      if (fraction == null) return out;
+      return out + '<circle class="ring ' + (extraClass || '') + '" cx="32" cy="32" r="29.5" transform="rotate(-90 32 32)" stroke-dasharray="'
+        + (C * Math.max(0.015, Math.min(1, fraction))).toFixed(1) + ' 999"/>';
+    }
+    function badgeSvg(path) { return '<g class="badge"><circle cx="51" cy="51" r="7.5"/>' + path + '</g>'; }
+    // CSS animations restart on every redraw; a delay from one shared clock keeps them where they were
+    function clockDelay() { return -((Date.now() / 1000) % 36000).toFixed(2) + 's'; }
+    var uid = 0;
+
+    // ---- The charging post, and the car beside it while it is plugged in: energy runs through the cable while it charges ----
+    function chargerArt(kind, ring) {
+      var id = 'cp' + (++uid);
+      var plugged = kind === 'charging' || kind === 'discharging' || kind === 'paused' || kind === 'pluggedIn';
+      var flowing = kind === 'charging' || kind === 'discharging';
+      var screen = kind === 'pluggedOut' || kind === 'notCharging' ? '#7d8fa3' : 'var(--a)';
+      var out = '<svg viewBox="0 0 64 64"><defs><clipPath id="' + id + '"><circle cx="32" cy="32" r="25"/></clipPath></defs>'
+        + ringSvg(ring) + '<circle class="body" cx="32" cy="32" r="25"/><g clip-path="url(#' + id + ')">'
+        + '<rect x="0" y="49" width="64" height="16" fill="rgba(127,127,127,.22)"/>'
+        // drawn a size larger, around the middle of the scene (the car may run out of the circle on the right)
+        + '<g transform="' + (plugged ? 'translate(35 33) scale(1.12) translate(-34 -33)' : 'translate(29 33) scale(1.3) translate(-17.5 -33)') + '">';
+      if (plugged) {
+        // the car, from the side, its charging port at the front
+        out += '<g transform="translate(' + (kind === 'pluggedIn' || kind === 'paused' ? 0 : 0) + ' 0)">'
+          + (flowing ? '<ellipse class="carglow" cx="44" cy="40" rx="18" ry="10" fill="var(--a)"/>' : '')
+          + '<path d="M27.5 47v-5c0-1.6.9-2.6 2.4-3l5.6-1.4 5.3-5.2c1-1 2.2-1.4 3.6-1.4h10.8c1.5 0 2.7.5 3.6 1.6l4.2 5 3 .8c1.6.4 2.5 1.4 2.5 3V47z" fill="#4a7fc4"/>'
+          + '<path d="M37.5 37.4l4.3-4.2c.7-.7 1.5-1 2.5-1h4.3v5.2zM50.4 32.2h4.5c1 0 1.8.4 2.4 1.1l3.4 4.1H50.4z" fill="#22303f"/>'
+          + '<path d="M28 43.5h3.2" stroke="#fff6d6" stroke-width="1.6" stroke-linecap="round"/>'
+          + '<circle cx="35" cy="47.3" r="3.6" fill="#1b1e23"/><circle cx="35" cy="47.3" r="1.4" fill="#7b838e"/>'
+          + '<circle cx="56" cy="47.3" r="3.6" fill="#1b1e23"/><circle cx="56" cy="47.3" r="1.4" fill="#7b838e"/>'
+          + '<rect x="29.3" y="39.4" width="2.4" height="2.2" rx=".6" fill="#22303f"/></g>';
+      }
+      // the post: casing, screen with a bolt, holster
+      out += '<rect x="11" y="16" width="11.5" height="33" rx="3" fill="#e9edf2" stroke="rgba(110,120,135,.7)" stroke-width="1"/>'
+        + '<rect x="13" y="19" width="7.5" height="7" rx="1.4" fill="#22303f"/>'
+        + '<path class="' + (flowing ? 'bolt' : '') + '" d="M17.3 20l-2.4 3.4h2l-.8 2.4 2.5-3.5h-2z" fill="' + screen + '"/>'
+        + '<rect x="10" y="48" width="13.5" height="2.2" rx="1" fill="rgba(110,120,135,.8)"/>'
+        + '<rect x="22.3" y="29" width="2" height="5" rx=".8" fill="#9aa3ae"/>';
+      if (plugged) {
+        // the cable from the post to the car's port
+        var cable = 'M22.5 35c3 9 4.2 12 6.2 6.2';
+        out += '<path d="' + cable + '" fill="none" stroke="#2a2f36" stroke-width="2.4" stroke-linecap="round"/>'
+          + (flowing ? '<path class="flow" d="' + cable + '"/>' : '');
+      } else {
+        // not plugged in: the cable coiled and its plug in the holster
+        out += '<path d="M22.4 39c6 12 9 6 3.4-6" fill="none" stroke="#2a2f36" stroke-width="2.2" stroke-linecap="round"/>'
+          + '<rect x="23.8" y="28.2" width="3.4" height="5" rx="1" fill="#2a2f36"/>';
+      }
+      out += '</g></g>';
+      if (kind === 'paused') out += badgeSvg('<path d="M49 48.6v5M53 48.6v5"/>');
+      else if (kind === 'discharging') out += badgeSvg('<path d="M48 51h6M50.5 48.5L48 51l2.5 2.5"/>');
+      else if (kind === 'charging') out += badgeSvg('<path class="f" d="M52.2 46.5l-4 5.4h3l-1.2 4 4-5.6h-3z" style="fill:#fff;stroke:none"/>');
+      return out + '</svg>';
+    }
+
     var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10-6.5z"/></svg>';
     var STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>';
 
@@ -199,7 +315,7 @@
       var t0 = start.getTime(), span = 24 * 3600 * 1000;
       var max = 1, peak = null;
       pts.forEach(function (p) { if (p[1] > max) max = p[1]; if (!peak || p[1] > peak[1]) peak = p; });
-      var H = 34, W = 240;
+      var H = 38, W = 240;
       var y = function (v) { return (H - (Math.max(0, v) / max) * H).toFixed(1); };
       var x = function (t) { return (Math.max(0, Math.min(1, (t - t0) / span)) * W).toFixed(1); };
       var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p[0]) + ' ' + y(p[1]); }).join('');
@@ -213,25 +329,28 @@
       return out + '</svg><div class="curve-meta"><span>' + esc(Homey.__('today')) + '</span><span>' + esc(Homey.__('peak')) + ' ' + esc(fmtW(peak[1])) + ' · ' + hhmm + '</span></div>';
     }
 
-    function phasesHtml(d, colour) {
+    function maxCurrentOf(d, vals) {
+      var s = state.settings.maxCurrent;
+      var lim = find(d, 'maxCurrent');
+      return s && s !== 'auto' ? Number(s) : (lim && Number(lim.value) > 0 ? Number(lim.value) : (Math.max.apply(null, vals.concat([0])) > 16 ? 32 : 16));
+    }
+    function phasesHtml(d) {
       var cur = phaseCaps(d, 'current');
       if (!cur.length) return '';
       var vals = cur.map(function (c) { return Math.max(0, Number(c.value) || 0); });
-      var s = state.settings.maxCurrent;
-      var lim = find(d, 'maxCurrent');
-      var max = s && s !== 'auto' ? Number(s) : (lim && Number(lim.value) > 0 ? Number(lim.value) : (Math.max.apply(null, vals) > 16 ? 32 : 16));
-      return '<span class="phases">' + cur.map(function (c, i) {
+      var max = maxCurrentOf(d, vals);
+      return '<div class="phases">' + cur.map(function (c, i) {
         var v = vals[i];
-        return '<span class="ph"><span class="lab">' + (cur.length > 1 ? 'L' + (i + 1) : 'I') + '</span><span class="bar"><i style="width:' + Math.min(100, v / max * 100).toFixed(1) + '%;background:' + colour + '"></i></span>'
-          + '<span class="a">' + loc(v, v === 0 ? 0 : v >= 10 ? 1 : 2) + ' A</span></span>';
-      }).join('') + '</span>';
+        return '<span class="ph"><span class="lab">' + (cur.length > 1 ? 'L' + (i + 1) : 'I') + '</span><span class="bar"><i style="width:' + Math.min(100, v / max * 100).toFixed(1) + '%"></i></span>'
+          + '<span class="a">' + loc(v, v === 0 ? 0 : v >= 10 ? 1 : 2) + ' A</span></span>';
+      }).join('') + '</div>';
     }
 
-    function statsHtml(d, ids, cols) {
+    function statsHtml(d, ids) {
       if (!ids.length) return '';
-      return '<div class="stats" style="--sc:' + cols + '">' + ids.map(function (id) {
-        var c = cap(d, id);
-        return '<div class="stat"><div class="l">' + esc(c.title) + '</div><div class="v">' + esc(fmt(c, c.value)) + '</div></div>';
+      return '<div class="tiles">' + ids.map(function (id) {
+        var c = cap(d, id), parts = fmtParts(c, c.value);
+        return tileHtml(iconOf(c), parts[0], parts[1], c.title);
       }).join('') + '</div>';
     }
 
@@ -252,35 +371,39 @@
       if (d.missing) return '<div class="card na"><div class="name">' + esc(Homey.__('missing')) + '</div></div>';
       var power = cap(d, 'measure_power');
       var p = power ? Number(power.value) || 0 : 0;
-      var st = chargeState(d, p);
-      var colour = st[1];
-      var html = '<div class="card' + (d.available === false ? ' na' : '') + '" data-id="' + esc(d.id) + '">';
-      html += '<div class="head">' + plugIcon(st[0] === 'notCharging' || st[0] === 'pluggedOut' ? 'currentColor' : colour) + '<span class="name">' + esc(d.name) + '</span>'
-        + '<span class="chip st" style="background:' + colour + '">' + esc(Homey.__(st[0])) + '</span></div>';
-      var parts = fmtParts(power || { type: 'number', units: 'W' }, p);
-      html += '<div class="main"><span class="big">' + esc(parts[0]) + '<small>' + esc(parts[1]) + '</small></span>' + phasesHtml(d, colour) + '</div>';
-
+      var st = chargeState(d, p), kind = st[0];
       var session = find(d, 'session'), dur = find(d, 'duration'), soc = find(d, 'carSoc');
-      if (session || dur || soc) {
-        html += '<div class="session">'
-          + (session ? '<span><span class="l">' + esc(Homey.__('session')) + '</span><b>' + esc(fmt(session, session.value)) + '</b></span>' : '')
-          + (dur ? '<span><span class="l">' + esc(Homey.__('duration')) + '</span><b>' + esc(duration(dur)) + '</b></span>' : '')
-          + (soc && soc.value != null ? '<span><span class="l">' + esc(Homey.__('car')) + '</span><b>' + loc(soc.value, 0) + ' %</b></span>' : '')
-          + '</div>';
-      }
+      // the car's battery means nothing while no car is plugged in
+      var hasSoc = soc && soc.value != null && !isNaN(Number(soc.value)) && kind !== 'pluggedOut' && kind !== 'notCharging';
+      // the ring: the car's battery, else the power against what the charger can give
+      var cur = phaseCaps(d, 'current'), phases = Math.max(1, cur.length);
+      var maxW = maxCurrentOf(d, cur.map(function (c) { return Number(c.value) || 0; })) * 230 * phases;
+      var ring = hasSoc ? Number(soc.value) / 100 : (kind === 'charging' || kind === 'discharging') && maxW > 0 ? Math.abs(p) / maxW : null;
+      var live = kind === 'charging' || kind === 'discharging';
+      var parts = fmtParts(power || { type: 'number', units: 'W' }, Math.abs(p));
+      var sub = [];
+      if (session && session.value != null) sub.push(esc(Homey.__('session')) + ' <b>' + esc(fmt(session, session.value)) + '</b>');
+      if (dur && dur.value != null && live) sub.push(esc(duration(dur)));
+      if (hasSoc) sub.push(esc(Homey.__('car')) + ' <b>' + esc(loc(soc.value, 0)) + '%</b>');
+      var html = '<div class="card st-' + kind + (live ? ' live' : '') + (d.available === false ? ' na' : '') + '" data-id="' + esc(d.id) + '">'
+        + '<div class="top"><div class="art">' + chargerArt(kind, ring) + '</div><div class="txt"><div class="name">' + esc(d.name) + '</div>'
+        + '<div class="eyebrow"><i></i><span>' + esc(Homey.__(kind)) + '</span></div>'
+        + '<div class="headline">' + esc(parts[0]) + '<small>' + esc(parts[1]) + '</small></div>'
+        + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '') + '</div></div>';
+      if (live || kind === 'paused') html += phasesHtml(d);
 
       var toggle = d.caps.find(function (c) { return c.id === 'evcharger_charging' && c.setable; });
       if (toggle) {
         var on = toggle.value === true;
-        var plugged = st[0] !== 'pluggedOut';
-        html += '<button class="go" data-go="' + (on ? 'stop' : 'start') + '"' + (!plugged && !on || state.busy[d.id] ? ' disabled' : '')
-          + ' style="background:' + (on ? '#c94a3b' : GREEN) + '">' + (on ? STOP : PLAY) + esc(Homey.__(on ? 'stopCharging' : 'startCharging')) + '</button>';
+        var plugged = kind !== 'pluggedOut';
+        html += '<button class="go ' + (on ? 'stop' : 'start') + '" data-go="' + (on ? 'stop' : 'start') + '"' + (!plugged && !on || state.busy[d.id] ? ' disabled' : '')
+          + '>' + (on ? STOP : PLAY) + esc(Homey.__(on ? 'stopCharging' : 'startCharging')) + '</button>';
       }
 
-      html += curveHtml(d, GREEN);
+      html += curveHtml(d, '#3f9b2d');
       var exclude = excludeOf(d);
       if (state.editing === d.id) html += editHtml(d, exclude);
-      else html += statsHtml(d, shownFields(d, exclude), width >= 330 ? 3 : 2);
+      else html += statsHtml(d, shownFields(d, exclude));
       return html + '</div>';
     }
 
@@ -294,7 +417,7 @@
       var width = root.clientWidth || window.innerWidth;
       var cardWidth = (width - 6 * (cols - 1)) / cols;
       var html = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
-      html += '<div class="grid size-' + (state.settings.size || 'M') + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
+      html += '<div class="grid size-' + (state.settings.size || 'M') + '" style="--t:' + clockDelay() + ';grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
       state.devices.forEach(function (d) { html += cardHtml(d, cardWidth); });
       root.innerHTML = html + '</div>';
       finish();
