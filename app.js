@@ -398,6 +398,8 @@ class CompactWidgetsApp extends Homey.App {
             min: adjustable && cap.type === 'number' ? cap.min ?? 5 : undefined,
             max: adjustable && cap.type === 'number' ? cap.max ?? 30 : undefined,
             step: adjustable && cap.type === 'number' ? cap.step || 0.5 : undefined,
+            // the scale of a power reading (an inverter's nominal power), for the solar widget's ring
+            range: !adjustable && capId === 'measure_power' && typeof cap.max === 'number' && cap.max > 0 ? cap.max : undefined,
           });
         }
         devices.push({
@@ -409,10 +411,17 @@ class CompactWidgetsApp extends Homey.App {
       }
     }
     if (added) await this.queueSync();
+    // Where Homey is: the solar widget works out the sun's height from it (day, night, low sun)
+    let location = null;
+    try {
+      const lat = this.homey.geolocation.getLatitude(), lon = this.homey.geolocation.getLongitude();
+      if (typeof lat === 'number' && typeof lon === 'number' && (lat || lon)) location = { lat, lon };
+    } catch (err) { /* no location */ }
     return {
       devices,
       language: this.homey.i18n.getLanguage(),
       fields: this.homey.settings.get(FIELDS_KEY) || {},
+      location,
     };
   }
 
