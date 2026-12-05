@@ -1,4 +1,8 @@
 {
+  "0.16.3": {
+    "en": "All widgets report their height again when their content grows after drawing (a font that loads late), so nothing is cut off and no scroll bar appears",
+    "nl": "Alle widgets geven hun hoogte opnieuw door als hun inhoud na het tekenen groeit (een lettertype dat later laadt), zodat er niets wegvalt en er geen schuifbalk komt"
+  },
   "0.16.2": {
     "en": "Gate: the car in the garage is seen from the front, its headlights come on as the gate opens",
     "nl": "Poort: de auto in de garage staat met de neus naar de poort, de koplampen gaan aan als de poort opengaat"
