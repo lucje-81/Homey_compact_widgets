@@ -1,4 +1,8 @@
 {
+  "0.15.2": {
+    "en": "Appliances widget: an appliance with its power switched off shows as Off (with a Switch on button), even when it still reports Ready",
+    "nl": "Widget Huishoudapparaten: een toestel dat uit staat (display gedoofd) toont Uit met een knop Aanzetten, ook als het nog Gereed meldt"
+  },
   "0.15.1": {
     "en": "Appliances widget: the on/off button follows the state shown on the card",
     "nl": "Widget Huishoudapparaten: de aan/uit-knop volgt de toestand die de kaart toont"

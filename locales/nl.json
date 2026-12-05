@@ -208,5 +208,6 @@
   "appl_rinse": "Spoelbeurten",
   "appl_drum_clean": "Wasbeurten tot trommelreiniging",
   "appl_energy_total": "Energie totaal",
-  "appl_smart_off_note": "Starten op afstand kan pas als Smart Control op de wasmachine aan staat."
+  "appl_smart_off_note": "Starten op afstand kan pas als Smart Control op de wasmachine aan staat.",
+  "appl_power_on_note": "Aanzetten werkt alleen als aanzetten op afstand op het toestel ingeschakeld is."
 }
