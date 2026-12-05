@@ -456,13 +456,23 @@
       finish();
     }
 
+    // The page's full height: down to the bottom of its content, with whatever padding or margin Homey's widget page
+    // gives html and body (not in body.scrollHeight alone), so no scroll bar appears
+    function pageHeight() {
+      var root = document.getElementById('root');
+      var px = function (el, prop) { return parseFloat(getComputedStyle(el)[prop]) || 0; };
+      var bottom = root.getBoundingClientRect().bottom + (window.scrollY || 0);
+      var extra = px(document.body, 'paddingBottom') + px(document.body, 'borderBottomWidth') + px(document.body, 'marginBottom')
+        + px(document.documentElement, 'paddingBottom') + px(document.documentElement, 'borderBottomWidth');
+      return Math.ceil(Math.max(bottom + extra, document.body.scrollHeight));
+    }
     function finish() {
-      var height = Math.ceil(document.body.scrollHeight);
+      var height = pageHeight();
       if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
       else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
     }
     // A font that loads late, or text that wraps differently, changes the height after a redraw: report it again
-    if (window.ResizeObserver) new ResizeObserver(function () { if (state.ready) finish(); }).observe(document.getElementById('root'));
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (state.ready) finish(); }); ro.observe(document.getElementById('root')); ro.observe(document.body); }
 
     function saveFields(d, list) {
       if (list.length) state.fields[d.id] = list.slice(); else delete state.fields[d.id];
