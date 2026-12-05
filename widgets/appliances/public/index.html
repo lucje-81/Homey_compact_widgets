@@ -177,12 +177,15 @@
       if (d.missing) return 'unknown';
       if (has(d, 'homeconnect_operation_state')) {
         var s = HC_STATES[val(d, 'homeconnect_operation_state')] || 'unknown';
-        if ((s === 'idle' || s === 'unknown') && val(d, 'onoff') === false) return 'off';
+        // the switch is the power (display on or off); the appliance keeps reporting "Ready" with its display off
+        if ((s === 'idle' || s === 'ready' || s === 'unknown') && val(d, 'onoff') === false) return 'off';
         return s;
       }
       if (has(d, 'localthings_machine_state') || has(d, 'localthings_cycle_active')) {
         if (val(d, 'localthings_power_state') === false) return 'off';
         var m = String(val(d, 'localthings_machine_state') || '').toLowerCase();
+        var running = /pause/.test(m) || val(d, 'localthings_cycle_active') === true || /^(run|running|start|started|active)$/.test(m);
+        if (!running && val(d, 'onoff') === false) return 'off';
         if (/pause/.test(m)) return 'paused';
         if (val(d, 'localthings_cycle_active') === true || /^(run|running|start|started|active)$/.test(m)) return 'running';
         if (num(val(d, 'localthings_progress')) === 100 || /finish|end|complete/.test(m)) return 'finished';
@@ -489,6 +492,9 @@
           return '<button data-act="' + b[0] + '" class="' + b[2] + '"' + (busy ? ' disabled' : '') + '><svg viewBox="0 0 24 24">'
             + BUTTON_ICONS[b[0]] + '</svg>' + esc(Homey.__(b[1])) + '</button>';
         }).join('') + '</div>';
+      }
+      if (has(d, 'onoff') && st === 'off') {
+        html += '<div class="note">' + lineIcon('info') + '<span>' + esc(Homey.__('appl_power_on_note')) + '</span></div>';
       }
       if (has(d, 'localthings_cycle_control') && st !== 'running' && st !== 'paused' && st !== 'off') {
         html += '<div class="note">' + lineIcon('info') + '<span>' + esc(Homey.__(smart && val(d, smart) === false ? 'appl_smart_off_note' : 'appl_start_note')) + '</span></div>';
