@@ -466,7 +466,8 @@
         else if (st !== 'off' && !(smart && val(d, smart) === false)) buttons.push(['start', 'appl_start', 'primary']);
       }
       if (has(d, 'onoff') && st !== 'running' && st !== 'paused') {
-        buttons.push([val(d, 'onoff') === false ? 'on' : 'off', val(d, 'onoff') === false ? 'appl_turn_on' : 'appl_turn_off', '']);
+        // follow the state the card shows: some apps report onoff false while the appliance is ready or on
+        buttons.push(st === 'off' ? ['on', 'appl_turn_on', ''] : ['off', 'appl_turn_off', '']);
       }
       // Choice lists the device lets us set (drying target of a dryer): one button per option
       var choices = d.choices || {};
