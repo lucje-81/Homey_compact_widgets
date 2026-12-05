@@ -217,5 +217,8 @@
   "sky_night": "Nacht",
   "sky_sunrise": "Zonsopgang",
   "sky_sunset": "Zonsondergang",
-  "battery": "Batterij"
+  "battery": "Batterij",
+  "gate_bar_closed": "Dicht",
+  "gate_bar_open": "Open",
+  "gate_bar_pct": "open"
 }

@@ -58,12 +58,27 @@
     /* Gates with end switches (app settings, Gates tab): state and a moving gate */
     .tile.moving .icon.pic { animation: gate-pulse 1.4s ease-in-out infinite; }
     @keyframes gate-pulse { 50% { opacity: .55; } }
-    .gatebig { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 8px; }
-    .gatebig svg { width: 100%; max-width: 260px; height: auto; color: var(--homey-text-color, #222); }
-    .gatebig .gtext { font-size: 16px; font-weight: 600; }
-    .gatebig .gtext.moving { color: #d98a1c; }
+    /* The large garage: a scene with the gate as it is now */
+    .gatebig { display: flex; flex-direction: column; align-items: stretch; gap: 7px; margin: 2px 0 8px; }
+    .gatebig .scene { width: 100%; display: flex; justify-content: center; }
+    .gatebig svg { width: 100%; max-width: 320px; height: auto; display: block; border-radius: 14px; }
     .gatepanel { cursor: pointer; padding-top: 6px; }
-    .gatebig .gsub { font-size: 11px; opacity: .65; font-variant-numeric: tabular-nums; }
+    .gstate { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+    .gstate .gname { font-size: 13px; font-weight: 600; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gpill { --g: #8a8f98; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      color: var(--g); background: color-mix(in srgb, var(--g) 16%, transparent); white-space: nowrap; }
+    .gpill i { width: 7px; height: 7px; border-radius: 50%; background: var(--g); }
+    .gpill.closed { --g: #2ea05a; } .gpill.open { --g: #e0952a; } .gpill.opening, .gpill.closing { --g: #3a7bd5; }
+    .gpill.stopped { --g: #e0433f; }
+    .gpill.opening i, .gpill.closing i { animation: gdot 1s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes gdot { 50% { opacity: .3; } }
+    .gbar { position: relative; height: 6px; border-radius: 3px; background: rgba(127,127,127,.2); overflow: hidden; margin: 0 6px; }
+    .gbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #3a7bd5; }
+    .gbar-meta { display: flex; justify-content: space-between; font-size: 10.5px; opacity: .65; margin: -3px 6px 0; font-variant-numeric: tabular-nums; }
+    .gate-lamp { animation: glamp .9s steps(1, end) infinite; animation-delay: var(--t, 0s); }
+    @keyframes glamp { 0% { opacity: 1; } 50% { opacity: .12; } }
+    .gate-arrow { animation: garrow 1.2s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes garrow { 0% { opacity: 0; transform: translateY(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--dy, -6px)); } }
   </style>
 </head>
 <body class="homey-widget-small">
@@ -115,41 +130,102 @@
     }
     function gateText(g) { return g.text || Homey.__('gate_' + g.state); }
 
-    // A large garage with the gate as it is now, for the open tile.
-    function bigGate(icon, p) {
-      var x0 = 30, y0 = 42, W = 100, H = 58;
-      var out = '<svg viewBox="0 0 160 112" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
-        + '<path d="M8 46L80 8l72 38" /><path d="M18 41v66M142 41v66M4 107h152"/>'
-        // inside the garage, and a car in it
-        + '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="currentColor" fill-opacity=".10" stroke="none"/>'
-        + '<g opacity=".55" stroke-width="2"><path d="M46 94v-7l8-11h52l8 11v7z" fill="currentColor" fill-opacity=".12"/>'
-        + '<path d="M58 77l4-7h36l4 7"/><circle cx="56" cy="94.5" r="4" fill="currentColor" fill-opacity=".3"/><circle cx="104" cy="94.5" r="4" fill="currentColor" fill-opacity=".3"/></g>'
-        + '<path d="M' + x0 + ' ' + (y0 + H) + 'V' + y0 + 'H' + (x0 + W) + 'V' + (y0 + H) + '" stroke-width="2.6"/>';
-      // the gate: up-and-over and sectional doors leave the opening upwards, a roller door rolls up into its box
-      var h = Math.max(icon === 'roller' ? 0 : 3.5, H * (1 - p));
-      if (icon === 'roller') out += '<rect x="' + (x0 - 2) + '" y="' + (y0 - 7) + '" width="' + (W + 4) + '" height="7" rx="2" fill="currentColor" fill-opacity=".35"/>';
+    // A large garage with the gate as it is now: a façade under a roof, a driveway, inside a car under a ceiling light
+    // that comes on as the gate opens, an orange lamp that flashes while the gate moves. The gate itself as its kind:
+    // sectional (panels), up-and-over (ribs; it swings out at the bottom while it moves), roller (slats into a box).
+    var gateUid = 0;
+    function bigGate(icon, p, moving, dir) {
+      var id = 'gg' + (++gateUid);
+      var x0 = 50, y0 = 58, W = 100, H = 62;
+      var t = -((Date.now() / 1000) % 36000).toFixed(2) + 's';
+      var out = '<svg viewBox="0 0 200 136" style="--t:' + t + '"><defs>'
+        + '<linearGradient id="' + id + 'sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc9ef"/><stop offset="1" stop-color="#dcebf7"/></linearGradient>'
+        + '<linearGradient id="' + id + 'wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe9df"/><stop offset="1" stop-color="#ddd4c6"/></linearGradient>'
+        + '<linearGradient id="' + id + 'roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4636"/><stop offset="1" stop-color="#5e3328"/></linearGradient>'
+        + '<linearGradient id="' + id + 'in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2e35"/><stop offset="1" stop-color="#3b3f46"/></linearGradient>'
+        + '<radialGradient id="' + id + 'lit" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>'
+        + '<linearGradient id="' + id + 'door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a616b"/><stop offset="1" stop-color="#434951"/></linearGradient>'
+        + '<linearGradient id="' + id + 'pave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c3b8"/><stop offset="1" stop-color="#aca597"/></linearGradient>'
+        + '<radialGradient id="' + id + 'glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffa62b" stop-opacity=".9"/><stop offset="1" stop-color="#ffa62b" stop-opacity="0"/></radialGradient>'
+        + '<clipPath id="' + id + 'op"><rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '"/></clipPath></defs>'
+        // sky, ground and driveway
+        + '<rect x="0" y="0" width="200" height="136" fill="url(#' + id + 'sky)"/>'
+        + '<rect x="0" y="120" width="200" height="16" fill="#8fb36f"/>'
+        + '<path d="M' + x0 + ' 120h' + W + 'l18 16H' + (x0 - 18) + 'z" fill="url(#' + id + 'pave)"/>'
+        + '<path d="M' + (x0 + 8) + ' 124.5h84M' + (x0 + 2) + ' 130h96" stroke="rgba(0,0,0,.08)" stroke-width="1"/>'
+        // the building
+        + '<path d="M20 120V44L100 12l80 32v76z" fill="url(#' + id + 'wall)"/>'
+        + '<circle cx="100" cy="31" r="6" fill="#cfc5b5"/><circle cx="100" cy="31" r="4.4" fill="#8fb1cf"/><path d="M100 26.6v8.8M95.6 31h8.8" stroke="#cfc5b5" stroke-width="1.1"/>'
+        + '<path d="M10 44L100 8l90 36v5L100 13 10 49z" fill="url(#' + id + 'roof)"/>'
+        + '<path d="M16 46.5L100 13l84 33.5" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/>'
+        + '<rect x="' + (x0 - 5) + '" y="' + (y0 - 5) + '" width="' + (W + 10) + '" height="' + (H + 5) + '" rx="1.5" fill="#cfc5b5"/>'
+        // inside: dark, lit from the ceiling as the gate opens, and the car
+        + '<g clip-path="url(#' + id + 'op)"><rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="url(#' + id + 'in)"/>'
+        + '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="url(#' + id + 'lit)" opacity="' + Math.min(1, p * 1.6).toFixed(2) + '"/>'
+        + '<path d="M' + (x0 + 40) + ' ' + (y0 + 1.5) + 'h20" stroke="#fff2c7" stroke-width="2" stroke-linecap="round" opacity="' + (p > 0.05 ? 1 : 0.25) + '"/>'
+        + '<g transform="translate(' + (x0 + 14) + ' ' + (y0 + 24) + ')">'
+        + '<path d="M4 30v-9c0-2 1-3 3-3.6l8-1.6 9-9.3c1.2-1.2 2.6-1.5 4.2-1.5h20c1.6 0 3 .3 4.2 1.5l9 9.3 8 1.6c2 .6 3 1.6 3 3.6v9z" fill="#b8c4d2"/>'
+        + '<path d="M17.5 16.2l8.3-8.6c.7-.7 1.5-.9 2.5-.9h20.4c1 0 1.8.2 2.5.9l8.3 8.6z" fill="#3c4a5c"/><path d="M36 6.7h0v9.5" stroke="#b8c4d2" stroke-width="1.6"/>'
+        + '<rect x="6" y="21" width="9" height="4" rx="1.5" fill="#fff6d6"/><rect x="57" y="21" width="9" height="4" rx="1.5" fill="#fff6d6"/>'
+        + '<rect x="24" y="24" width="24" height="3" rx="1" fill="#8d98a6"/>'
+        + '<circle cx="15" cy="31" r="5.2" fill="#1d2026"/><circle cx="57" cy="31" r="5.2" fill="#1d2026"/>'
+        + '<circle cx="15" cy="31" r="2" fill="#7b838e"/><circle cx="57" cy="31" r="2" fill="#7b838e"/></g>'
+        + '<rect x="' + x0 + '" y="' + (y0 + H - 4) + '" width="' + W + '" height="4" fill="rgba(0,0,0,.25)"/>';
+      // the gate
+      var h = Math.max(icon === 'roller' ? 0 : 4, H * (1 - p));
       if (h > 0.3) {
-        out += '<rect x="' + (x0 + 1.5) + '" y="' + y0 + '" width="' + (W - 3) + '" height="' + h.toFixed(2) + '" fill="#e6c79a" stroke-width="1.6"/>';
-        var lines = '';
-        if (icon === 'tilt') { for (var x = x0 + 9; x < x0 + W - 4; x += 8) lines += 'M' + x + ' ' + (y0 + 2) + 'V' + (y0 + h - 2).toFixed(2); }
-        else { var step = icon === 'roller' ? 4 : 11.5; for (var y = y0 + step; y < y0 + h - 1; y += step) lines += 'M' + (x0 + 1.5) + ' ' + y.toFixed(2) + 'H' + (x0 + W - 1.5); }
-        if (lines && h > 5) out += '<path d="' + lines + '" stroke-width="1.1" opacity=".7"/>';
-        // the handle, while the bottom edge is low enough to reach
-        if (h > 30) out += '<path d="M' + (x0 + W / 2 - 6) + ' ' + (y0 + h - 6).toFixed(2) + 'h12" stroke-width="2.6"/>';
-        // an up-and-over door swings out at the bottom while it moves: its edge, seen from the front
-        if (icon === 'tilt' && p > 0.03 && p < 0.97) out += '<path d="M' + (x0 - 4) + ' ' + (y0 + h).toFixed(2) + 'H' + (x0 + W + 4) + '" stroke-width="3.2" stroke="#d98a1c"/>';
+        out += '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + h.toFixed(2) + '" fill="url(#' + id + 'door)"/>';
+        var lines = '', hl = '';
+        if (icon === 'tilt') {
+          for (var x = x0 + 6; x < x0 + W - 2; x += 6) { lines += 'M' + x + ' ' + y0 + 'V' + (y0 + h).toFixed(2); hl += 'M' + (x + 1) + ' ' + y0 + 'V' + (y0 + h).toFixed(2); }
+        } else {
+          var step = icon === 'roller' ? 3.6 : H / 4;
+          for (var y = y0 + h - step; y > y0 + 0.5; y -= step) { lines += 'M' + x0 + ' ' + y.toFixed(2) + 'H' + (x0 + W); hl += 'M' + x0 + ' ' + (y + 1).toFixed(2) + 'H' + (x0 + W); }
+          // a sectional door's panels have a fine ribbing
+          if (icon !== 'roller') for (var y2 = y0 + h - step / 2; y2 > y0 + 0.5; y2 -= step) hl += 'M' + (x0 + 3) + ' ' + y2.toFixed(2) + 'H' + (x0 + W - 3);
+        }
+        out += '<path d="' + lines + '" stroke="rgba(0,0,0,.35)" stroke-width="1"/><path d="' + hl + '" stroke="rgba(255,255,255,.14)" stroke-width="1"/>';
+        // the bottom edge with its rubber seal, and the handle while it can be reached
+        out += '<rect x="' + x0 + '" y="' + (y0 + h - 1.6).toFixed(2) + '" width="' + W + '" height="1.6" fill="#24272c"/>';
+        if (h > 34) out += '<rect x="' + (x0 + W / 2 - 7) + '" y="' + (y0 + h - 9).toFixed(2) + '" width="14" height="2.6" rx="1.3" fill="#c9ced6"/>';
+        // an up-and-over door swings out at the bottom while it moves: its underside, seen from below
+        if (icon === 'tilt' && p > 0.02 && p < 0.98) {
+          var lip = Math.sin(Math.PI * p) * 9;
+          out += '<path d="M' + x0 + ' ' + (y0 + h).toFixed(2) + 'h' + W + 'l' + (lip * 0.35).toFixed(2) + ' ' + lip.toFixed(2) + 'H' + (x0 - lip * 0.35).toFixed(2) + 'z" fill="#7b838e"/>';
+        }
+      }
+      out += '</g>';
+      // a roller door's box over the opening
+      if (icon === 'roller') out += '<rect x="' + (x0 - 3) + '" y="' + (y0 - 9) + '" width="' + (W + 6) + '" height="9" rx="2" fill="#6a7079"/>';
+      // the orange lamp over the gate: flashes while it moves
+      var lx = x0 + W + 10, ly = y0 - 6;
+      out += '<rect x="' + (lx - 3) + '" y="' + (ly + 3) + '" width="6" height="3" rx="1" fill="#555b63"/>'
+        + (moving ? '<g class="gate-lamp"><circle cx="' + lx + '" cy="' + ly + '" r="13" fill="url(#' + id + 'glow)"/><circle cx="' + lx + '" cy="' + ly + '" r="3.6" fill="#ffa62b"/></g>'
+          : '<circle cx="' + lx + '" cy="' + ly + '" r="3.6" fill="#c98a3d" opacity=".55"/>');
+      // the way it moves, next to the opening
+      if (moving) {
+        var up = dir === 'opening', ay = up ? y0 + 30 : y0 + 22;
+        out += [0, 1].map(function (k) {
+          return '<path class="gate-arrow" style="--dy:' + (up ? '-6px' : '6px') + ';animation-delay:calc(var(--t) - ' + (k * 0.6) + 's)" d="M' + (x0 - 16) + ' ' + (ay + (up ? 4 : -4)) + 'l5 ' + (up ? -5 : 5) + ' 5 ' + (up ? 5 : -5) + '" fill="none" stroke="#3a7bd5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+        }).join('');
       }
       return out + '</svg>';
     }
 
-    // The large garage with the gate and its state. In the open tile's panel, or (setting "Always show gates large") on
-    // its own under the row of its tile, where tapping it opens the controls.
+    // The garage with the gate, its state as a coloured label, and while it moves how far it is
     function bigGateHtml(d) {
       var g = gateOf(d);
       var gp = gateOpenness(g);
-      return '<div class="gatebig"><div data-gatebig="' + esc(d.id) + '" style="width:100%;display:flex;justify-content:center">'
-        + bigGate(bigIcon(d), gp == null ? 0 : gp) + '</div>'
-        + '<span class="gtext' + (gateMoving(g) ? ' moving' : '') + '">' + esc(d.name) + ' · ' + esc(gateText(g)) + '</span></div>';
+      var moving = gateMoving(g);
+      var st = g ? g.state : 'unknown';
+      var html = '<div class="gatebig"><div class="scene" data-gatebig="' + esc(d.id) + '">' + bigGate(bigIcon(d), gp == null ? 0 : gp, moving, st) + '</div>'
+        + '<div class="gstate"><span class="gname">' + esc(d.name) + '</span><span class="gpill ' + esc(st) + '" style="--t:' + (-((Date.now() / 1000) % 36000).toFixed(2)) + 's"><i></i>' + esc(gateText(g)) + '</span></div>';
+      if (moving) {
+        var pct = Math.round((gp || 0) * 100);
+        html += '<div class="gbar"><i data-gatebar="' + esc(d.id) + '" style="width:' + pct + '%"></i></div>'
+          + '<div class="gbar-meta"><span>' + esc(Homey.__('gate_bar_closed')) + '</span><span data-gatepct="' + esc(d.id) + '">' + pct + '% ' + esc(Homey.__('gate_bar_pct')) + '</span><span>' + esc(Homey.__('gate_bar_open')) + '</span></div>';
+      }
+      return html + '</div>';
     }
     function alwaysBig(d) { return state.settings.bigGate === true && !!gateOf(d); }
 
@@ -164,7 +240,11 @@
         var icon = document.querySelector('.tile[data-id="' + CSS.escape(d.id) + '"] .icon');
         if (icon) icon.innerHTML = iconSvg(iconOf(d), p);
         var big = document.querySelector('[data-gatebig="' + CSS.escape(d.id) + '"]');
-        if (big) big.innerHTML = bigGate(bigIcon(d), p);
+        if (big) big.innerHTML = bigGate(bigIcon(d), p, true, gateOf(d).state);
+        var bar = document.querySelector('[data-gatebar="' + CSS.escape(d.id) + '"]');
+        if (bar) bar.style.width = Math.round(p * 100) + '%';
+        var pct = document.querySelector('[data-gatepct="' + CSS.escape(d.id) + '"]');
+        if (pct) pct.textContent = Math.round(p * 100) + '% ' + Homey.__('gate_bar_pct');
       });
     }
     function bigIcon(d) { var icon = iconOf(d); return GATES.indexOf(icon) >= 0 ? icon : 'tilt'; }
