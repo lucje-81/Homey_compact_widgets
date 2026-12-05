@@ -222,5 +222,6 @@
   "gate_bar_open": "Open",
   "gate_bar_pct": "open",
   "setpointOnly": "setpunt",
-  "humidity": "Vochtigheid"
+  "humidity": "Vochtigheid",
+  "trendHint": "Trend: welke waarde de curve van vandaag volgt"
 }
