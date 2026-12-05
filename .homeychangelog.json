@@ -1,4 +1,8 @@
 {
+  "0.16.0": {
+    "en": "Boiler and Inverter widgets redesigned like the Appliances widget: a flickering flame as big as the modulation (blue for hot water, red on a fault); the sky over the panels (sun, sun behind a cloud, clouds, low sun, moon and stars) from the power against a clear sky at this height of the sun; a battery with its level and moving arrows; rooms and values as tiles. New setting: peak power of the panels.",
+    "nl": "Widgets Verwarmingsketel en Omvormer in het nieuwe ontwerp: een flakkerende vlam zo groot als de modulatie (blauw voor warm water, rood bij een storing); de lucht boven de panelen (zon, zon achter een wolk, wolken, lage zon, maan en sterren) uit het vermogen tegenover een heldere hemel bij deze zonnestand; een batterij met niveau en bewegende pijlen; kamers en waarden als tegels. Nieuwe instelling: piekvermogen van de panelen."
+  },
   "0.15.4": {
     "en": "Appliances widget: setting Details – after a tap, while the appliance is on, or always",
     "nl": "Widget Huishoudapparaten: instelling Details – na tikken, zolang het toestel aan staat, of altijd"

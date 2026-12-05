@@ -209,5 +209,13 @@
   "appl_drum_clean": "Wasbeurten tot trommelreiniging",
   "appl_energy_total": "Energie totaal",
   "appl_smart_off_note": "Starten op afstand kan pas als Smart Control op de wasmachine aan staat.",
-  "appl_power_on_note": "Aanzetten werkt alleen als aanzetten op afstand op het toestel ingeschakeld is."
+  "appl_power_on_note": "Aanzetten werkt alleen als aanzetten op afstand op het toestel ingeschakeld is.",
+  "sky_sunny": "Zonnig",
+  "sky_partly": "Half bewolkt",
+  "sky_cloudy": "Bewolkt",
+  "sky_overcast": "Zwaar bewolkt",
+  "sky_night": "Nacht",
+  "sky_sunrise": "Zonsopgang",
+  "sky_sunset": "Zonsondergang",
+  "battery": "Batterij"
 }

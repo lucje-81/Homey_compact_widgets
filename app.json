@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "compact.widgets",
-  "version": "0.15.4",
+  "version": "0.16.0",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -560,6 +560,19 @@
           "title": {
             "en": "Show today's power curve",
             "nl": "Vermogenscurve van vandaag tonen"
+          }
+        },
+        {
+          "id": "peak",
+          "type": "text",
+          "value": "",
+          "title": {
+            "en": "Peak power of the panels (optional)",
+            "nl": "Piekvermogen van de panelen (optioneel)"
+          },
+          "hint": {
+            "en": "In Wp or kWp, e.g. 5400 or 5.4. The ring shows today's power against it, and the sky (sun, clouds) compares it with a clear sky at this height of the sun. Empty: the inverter's own range, else today's peak.",
+            "nl": "In Wp of kWp, bv. 5400 of 5,4. De ring toont het vermogen ten opzichte hiervan, en de lucht (zon, wolken) vergelijkt het met een heldere hemel bij deze zonnestand. Leeg: het bereik van de omvormer, anders de piek van vandaag."
           }
         }
       ],

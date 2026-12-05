@@ -209,5 +209,13 @@
   "appl_drum_clean": "Washes until drum clean",
   "appl_energy_total": "Energy total",
   "appl_smart_off_note": "Starting remotely needs Smart Control switched on at the washer.",
-  "appl_power_on_note": "Switching on only works when remote power-on is enabled on the appliance."
+  "appl_power_on_note": "Switching on only works when remote power-on is enabled on the appliance.",
+  "sky_sunny": "Sunny",
+  "sky_partly": "Partly cloudy",
+  "sky_cloudy": "Cloudy",
+  "sky_overcast": "Overcast",
+  "sky_night": "Night",
+  "sky_sunrise": "Sunrise",
+  "sky_sunset": "Sunset",
+  "battery": "Battery"
 }
