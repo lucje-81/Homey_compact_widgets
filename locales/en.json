@@ -203,5 +203,10 @@
   "appl_energy_forecast": "Expected energy use",
   "appl_water_forecast": "Expected water use",
   "appl_machine_care": "Programs until machine care",
-  "appl_programs_run": "Programs started"
+  "appl_programs_run": "Programs started",
+  "appl_drying_target": "Drying target",
+  "appl_rinse": "Rinse cycles",
+  "appl_drum_clean": "Washes until drum clean",
+  "appl_energy_total": "Energy total",
+  "appl_smart_off_note": "Starting remotely needs Smart Control switched on at the washer."
 }

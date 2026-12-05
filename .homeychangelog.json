@@ -1,4 +1,8 @@
 {
+  "0.14.2": {
+    "en": "Appliances widget: choose the drying target of a dryer in the details; a washer also shows Smart Control, child lock, rinse cycles, washes until drum clean and total energy",
+    "nl": "Widget Huishoudapparaten: kies het droogdoel van de droogkast in de details; de wasmachine toont ook Smart Control, kinderslot, spoelbeurten, wasbeurten tot trommelreiniging en totale energie"
+  },
   "0.14.1": {
     "en": "Appliances widget: tap a card for its details (door, remote start, expected energy and water use, programs until machine care …) with buttons to start, pause or stop a Samsung cycle or switch an appliance on or off; names no longer cut off",
     "nl": "Widget Huishoudapparaten: tik op een kaart voor de details (deur, starten op afstand, verwacht energie- en waterverbruik, programma's tot machineverzorging …) met knoppen om een Samsung-programma te starten, pauzeren of stoppen of een apparaat aan of uit te zetten; namen worden niet meer afgekapt"

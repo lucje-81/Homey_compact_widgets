@@ -53,6 +53,12 @@
     .actions button.primary { background: #3a7bd5; color: #fff; }
     .actions button.stop { background: rgba(224,67,63,.85); color: #fff; }
     .actions button[disabled] { opacity: .5; }
+    .choice-label { margin-top: 9px; font-size: 11px; opacity: .65; }
+    .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 4px; }
+    .choices button { font: inherit; font-size: 12px; padding: 6px 4px; border-radius: 8px; border: 1px solid rgba(127,127,127,.35);
+      background: transparent; color: inherit; cursor: pointer; }
+    .choices button.sel { border-color: currentColor; font-weight: 600; background: rgba(127,127,127,.15); }
+    .choices button:disabled { opacity: .5; cursor: default; }
     .note { margin-top: 7px; font-size: 11px; opacity: .65; line-height: 1.35; }
 
     /* Moving parts: the drum turns while a washer or dryer runs, a dishwasher sprays */
@@ -276,6 +282,13 @@
 
     // ---- Details, after a tap: everything the appliance reports, and what can be done from here ----
     function yesNo(v) { return Homey.__(v ? 'appl_yes' : 'appl_no'); }
+    // first capability of the device whose id matches (SmartThings names differ between models)
+    function findCap(d, re) {
+      var ids = Object.keys(d.caps || {});
+      for (var i = 0; i < ids.length; i++) if (re.test(ids[i]) && d.caps[ids[i]] != null) return ids[i];
+      return null;
+    }
+
     function detailHtml(d, kind, st, program, phase, extras, progress, remaining) {
       var rows = [];
       var add = function (label, value) { if (value != null && value !== '') rows.push([Homey.__(label), value]); };
@@ -291,7 +304,16 @@
       if (st === 'delayed' && startIn != null) add('appl_starts_at', clock(startIn));
       if (has(d, 'homeconnect_door_state')) add('appl_door', titleOf(d, 'homeconnect_door_state'));
       if (has(d, 'homeconnect_remote_start')) add('appl_remote_start', yesNo(val(d, 'homeconnect_remote_start')));
-      if (has(d, 'homeconnect_child_lock')) add('appl_child_lock', yesNo(val(d, 'homeconnect_child_lock')));
+      var smart = findCap(d, /^localthings_.*(smart_?control|remote_?control)/);
+      if (smart) add('appl_remote_start', yesNo(val(d, smart)));
+      var lock = has(d, 'homeconnect_child_lock') ? 'homeconnect_child_lock' : findCap(d, /^localthings_.*child_?lock/);
+      if (lock) add('appl_child_lock', yesNo(val(d, lock)));
+      var rinse = findCap(d, /^localthings_.*rinse/);
+      if (rinse && num(val(d, rinse)) != null) add('appl_rinse', String(val(d, rinse)));
+      var drum = findCap(d, /^localthings_.*(drum|tub)_?clean/);
+      if (drum && num(val(d, drum)) != null) add('appl_drum_clean', String(val(d, drum)));
+      var kwh = num(val(d, 'meter_power'));
+      if (kwh != null) add('appl_energy_total', (Math.round(kwh * 10) / 10).toLocaleString(state.language || 'nl') + ' kWh');
       var w = num(val(d, 'measure_power'));
       if (w != null) add('appl_power', Math.round(w) + ' W');
       var ef = num(val(d, 'homeconnect_energy_forecast')), wf = num(val(d, 'homeconnect_water_forecast'));
@@ -311,22 +333,37 @@
       if (has(d, 'localthings_cycle_control')) {
         if (st === 'running') buttons.push(['pause', 'appl_pause', ''], ['stop', 'appl_stop', 'stop']);
         else if (st === 'paused') buttons.push(['start', 'appl_resume', 'primary'], ['stop', 'appl_stop', 'stop']);
-        else if (st !== 'off') buttons.push(['start', 'appl_start', 'primary']);
+        else if (st !== 'off' && !(smart && val(d, smart) === false)) buttons.push(['start', 'appl_start', 'primary']);
       }
       if (has(d, 'onoff') && st !== 'running' && st !== 'paused') {
         buttons.push([val(d, 'onoff') === false ? 'on' : 'off', val(d, 'onoff') === false ? 'appl_turn_on' : 'appl_turn_off', '']);
       }
+      // Choice lists the device lets us set (drying target of a dryer): one button per option
+      var choices = d.choices || {};
+      Object.keys(choices).forEach(function (capId) {
+        if (st === 'off' || !choices[capId].length) return;
+        var current = val(d, capId);
+        html += '<div class="choice-label">' + esc(Homey.__(CHOICE_LABELS[capId] || capId)) + '</div><div class="choices">'
+          + choices[capId].map(function (o) {
+            return '<button data-cap="' + esc(capId) + '" data-value="' + esc(o.id) + '" class="' + (o.id === current ? 'sel' : '') + '"'
+              + (busy || st === 'running' || st === 'paused' ? ' disabled' : '') + '>' + esc(o.title) + '</button>';
+          }).join('') + '</div>';
+      });
       if (buttons.length) {
         html += '<div class="actions">' + buttons.map(function (b) {
           return '<button data-act="' + b[0] + '" class="' + b[2] + '"' + (busy ? ' disabled' : '') + '>' + esc(Homey.__(b[1])) + '</button>';
         }).join('') + '</div>';
       }
-      if (has(d, 'localthings_cycle_control') && st !== 'running' && st !== 'paused' && st !== 'off') html += '<div class="note">' + esc(Homey.__('appl_start_note')) + '</div>';
+      if (has(d, 'localthings_cycle_control') && st !== 'running' && st !== 'paused' && st !== 'off') {
+        html += '<div class="note">' + esc(Homey.__(smart && val(d, smart) === false ? 'appl_smart_off_note' : 'appl_start_note')) + '</div>';
+      }
       return html + '</div>';
     }
 
-    function command(d, act) {
-      var body = act === 'on' || act === 'off'
+    var CHOICE_LABELS = { homeconnect_drying_target: 'appl_drying_target' };
+
+    function command(d, act, cap) {
+      var body = cap ? { deviceId: d.id, capability: cap, value: act } : act === 'on' || act === 'off'
         ? { deviceId: d.id, capability: 'onoff', value: act === 'on' }
         : { deviceId: d.id, capability: 'localthings_cycle_control', value: act };
       state.busy[d.id] = true;
@@ -343,6 +380,8 @@
       if (!d) return;
       var btn = e.target.closest('button[data-act]');
       if (btn) { if (!btn.disabled) command(d, btn.getAttribute('data-act')); return; }
+      var opt = e.target.closest('button[data-cap]');
+      if (opt) { if (!opt.disabled && !opt.classList.contains('sel')) command(d, opt.getAttribute('data-value'), opt.getAttribute('data-cap')); return; }
       // a tap inside the open details (not on a button) leaves them open
       if (e.target.closest('.detail')) return;
       state.open = state.open === d.id ? null : d.id;
