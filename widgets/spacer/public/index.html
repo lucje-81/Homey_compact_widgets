@@ -6,7 +6,10 @@
     /* Space between widgets: nothing but its height, or a thin line, or a heading with a line after it */
     html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
     body { color: var(--homey-text-color, #222); font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif); }
-    #root { display: flex; align-items: center; gap: 10px; padding: 0 4px; box-sizing: border-box; }
+    #root { display: flex; flex-direction: column; justify-content: flex-start; padding: 2px 4px; box-sizing: border-box; }
+    #root.middle { justify-content: center; }
+    #root.bottom { justify-content: flex-end; }
+    .row { display: flex; align-items: center; gap: 10px; min-height: 20px; }
     .line { flex: 1; height: 1px; background: currentColor; opacity: .22; }
     .heading { flex: none; max-width: 70%; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
@@ -21,8 +24,13 @@
       var root = document.getElementById('root');
       root.style.height = height + 'px';
       var title = String(s.title || '').trim();
-      if (s.style === 'line') root.innerHTML = '<span class="line"></span>';
-      else if (s.style === 'heading') root.innerHTML = (title ? '<span class="heading">' + esc(title) + '</span>' : '') + '<span class="line"></span>';
+      root.className = s.valign === 'middle' || s.valign === 'bottom' ? s.valign : 'top';
+      // the line runs on from the heading: after it (left), on both sides (centre) or before it (right)
+      var line = '<span class="line"></span>', head = title ? '<span class="heading">' + esc(title) + '</span>' : '';
+      if (s.style === 'line') root.innerHTML = '<div class="row">' + line + '</div>';
+      else if (s.style === 'heading') {
+        root.innerHTML = '<div class="row">' + (!head ? line : s.align === 'center' ? line + head + line : s.align === 'right' ? line + head : head + line) + '</div>';
+      }
       Homey.ready({ height: height });
     }
   </script>
