@@ -1,4 +1,8 @@
 {
+  "0.18.1": {
+    "en": "Space widget: heading or line at the top, middle or bottom, heading left, centred or right",
+    "nl": "Widget Ruimte: kopje of lijn boven, in het midden of onder, kopje links, in het midden of rechts"
+  },
   "0.18.0": {
     "en": "New widget Space: empty space of the height you choose (8–320 px), optionally with a thin line or a heading with a line",
     "nl": "Nieuwe widget Ruimte: lege ruimte van de hoogte die je kiest (8–320 px), optioneel met een dunne lijn of een kopje met lijn"

@@ -95,7 +95,8 @@ Works with [Home Connect (Local)](https://homey.app/a/codes.lucasvdh.homeconnect
 Empty space between widgets, to line up columns or split a dashboard into blocks.
 
 - **Height** from 8 to 320 px
-- **Look**: *Empty* (only space, transparent), *Line* (a thin line across the middle) or *Heading* (the heading text with a line after it, e.g. "Energy ────")
+- **Look**: *Empty* (only space, transparent), *Line* (a thin line) or *Heading* (the heading text with a line, e.g. "Energy ────")
+- **Vertical** (heading or line): top (default), middle or bottom; **horizontal** (heading): left ("Energy ────"), centre ("── Energy ──") or right ("──── Energy")
 
 ## How to use
 

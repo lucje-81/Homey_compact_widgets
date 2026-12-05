@@ -132,6 +132,70 @@
         "en": "Heading text (for Heading)",
         "nl": "Tekst van het kopje (bij Kopje)"
       }
+    },
+    {
+      "id": "valign",
+      "type": "dropdown",
+      "value": "top",
+      "title": {
+        "en": "Heading or line: vertical",
+        "nl": "Kopje of lijn: verticaal"
+      },
+      "values": [
+        {
+          "id": "top",
+          "title": {
+            "en": "Top",
+            "nl": "Boven"
+          }
+        },
+        {
+          "id": "middle",
+          "title": {
+            "en": "Middle",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "bottom",
+          "title": {
+            "en": "Bottom",
+            "nl": "Onder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "align",
+      "type": "dropdown",
+      "value": "left",
+      "title": {
+        "en": "Heading: horizontal",
+        "nl": "Kopje: horizontaal"
+      },
+      "values": [
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links"
+          }
+        },
+        {
+          "id": "center",
+          "title": {
+            "en": "Centre",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts"
+          }
+        }
+      ]
     }
   ]
 }
