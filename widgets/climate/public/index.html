@@ -146,6 +146,7 @@
         + '<radialGradient id="' + id + 'lit" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>'
         + '<linearGradient id="' + id + 'door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a616b"/><stop offset="1" stop-color="#434951"/></linearGradient>'
         + '<linearGradient id="' + id + 'pave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c3b8"/><stop offset="1" stop-color="#aca597"/></linearGradient>'
+        + '<radialGradient id="' + id + 'beam" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff5c8" stop-opacity=".95"/><stop offset="1" stop-color="#fff5c8" stop-opacity="0"/></radialGradient>'
         + '<radialGradient id="' + id + 'glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffa62b" stop-opacity=".9"/><stop offset="1" stop-color="#ffa62b" stop-opacity="0"/></radialGradient>'
         + '<clipPath id="' + id + 'op"><rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '"/></clipPath></defs>'
         // sky, ground and driveway
@@ -163,13 +164,23 @@
         + '<g clip-path="url(#' + id + 'op)"><rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="url(#' + id + 'in)"/>'
         + '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="url(#' + id + 'lit)" opacity="' + Math.min(1, p * 1.6).toFixed(2) + '"/>'
         + '<path d="M' + (x0 + 40) + ' ' + (y0 + 1.5) + 'h20" stroke="#fff2c7" stroke-width="2" stroke-linecap="round" opacity="' + (p > 0.05 ? 1 : 0.25) + '"/>'
-        + '<g transform="translate(' + (x0 + 14) + ' ' + (y0 + 24) + ')">'
-        + '<path d="M4 30v-9c0-2 1-3 3-3.6l8-1.6 9-9.3c1.2-1.2 2.6-1.5 4.2-1.5h20c1.6 0 3 .3 4.2 1.5l9 9.3 8 1.6c2 .6 3 1.6 3 3.6v9z" fill="#b8c4d2"/>'
-        + '<path d="M17.5 16.2l8.3-8.6c.7-.7 1.5-.9 2.5-.9h20.4c1 0 1.8.2 2.5.9l8.3 8.6z" fill="#3c4a5c"/><path d="M36 6.7h0v9.5" stroke="#b8c4d2" stroke-width="1.6"/>'
-        + '<rect x="6" y="21" width="9" height="4" rx="1.5" fill="#fff6d6"/><rect x="57" y="21" width="9" height="4" rx="1.5" fill="#fff6d6"/>'
-        + '<rect x="24" y="24" width="24" height="3" rx="1" fill="#8d98a6"/>'
-        + '<circle cx="15" cy="31" r="5.2" fill="#1d2026"/><circle cx="57" cy="31" r="5.2" fill="#1d2026"/>'
-        + '<circle cx="15" cy="31" r="2" fill="#7b838e"/><circle cx="57" cy="31" r="2" fill="#7b838e"/></g>'
+        // the car, seen from the front: its headlights come on as the gate opens
+        + '<g transform="translate(' + (x0 + W / 2) + ' ' + (y0 + H - 3) + ')">'
+        + '<ellipse cx="0" cy="0" rx="36" ry="2.6" fill="rgba(0,0,0,.35)"/>'
+        + '<rect x="-31" y="-10" width="9" height="10" rx="2.2" fill="#1b1e23"/><rect x="22" y="-10" width="9" height="10" rx="2.2" fill="#1b1e23"/>'
+        + '<path d="M-21.5 -27l4.2-11.2c.6-1.7 1.8-2.6 3.6-2.6h27.4c1.8 0 3 .9 3.6 2.6l4.2 11.2z" fill="#3d6fb3"/>'
+        + '<path d="M-18 -28l3.4-9c.4-1.1 1.1-1.6 2.2-1.6h24.8c1.1 0 1.8.5 2.2 1.6l3.4 9z" fill="#22303f"/>'
+        + '<path d="M-12 -37.2l-2.6 7.2M-8.5 -37.2l-2.4 6.6" stroke="#fff" stroke-opacity=".28" stroke-width="1.1" stroke-linecap="round"/>'
+        + '<ellipse cx="-24.5" cy="-27.2" rx="3.4" ry="1.9" fill="#3d6fb3"/><ellipse cx="24.5" cy="-27.2" rx="3.4" ry="1.9" fill="#3d6fb3"/>'
+        + '<path d="M-33 -6v-14c0-3.6 2.2-6.2 5.6-7l5.4-1.2h44l5.4 1.2c3.4.8 5.6 3.4 5.6 7v14c0 1.5-1 2.5-2.5 2.5h-61c-1.5 0-2.5-1-2.5-2.5z" fill="#4a7fc4"/>'
+        + '<path d="M-31 -24.5c2.5-1.6 5-2.3 9-2.6h44c4 .3 6.5 1 9 2.6" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1"/>'
+        + '<rect x="-29.5" y="-22.5" width="11" height="5.5" rx="2.4" fill="#fff6d6"/><rect x="18.5" y="-22.5" width="11" height="5.5" rx="2.4" fill="#fff6d6"/>'
+        + '<g opacity="' + Math.min(1, p * 1.4).toFixed(2) + '"><circle cx="-24" cy="-19.7" r="9" fill="url(#' + id + 'beam)"/><circle cx="24" cy="-19.7" r="9" fill="url(#' + id + 'beam)"/></g>'
+        + '<rect x="-12" y="-22" width="24" height="7" rx="2.5" fill="#22303f"/><path d="M-10 -19.8h20M-10 -17.4h20" stroke="#5a6b80" stroke-width=".9"/>'
+        + '<path d="M-33 -9.5h66" stroke="#2f5d99" stroke-width="1.4"/>'
+        + '<rect x="-9" y="-12.6" width="18" height="5" rx="1" fill="#fff" stroke="#c43b3b" stroke-width=".7"/><path d="M-6 -10.1h12" stroke="#c43b3b" stroke-width="1.1"/>'
+        + '<rect x="-31" y="-15.5" width="5" height="2.4" rx="1" fill="#f3a73b" opacity=".85"/><rect x="26" y="-15.5" width="5" height="2.4" rx="1" fill="#f3a73b" opacity=".85"/>'
+        + '</g>'
         + '<rect x="' + x0 + '" y="' + (y0 + H - 4) + '" width="' + W + '" height="4" fill="rgba(0,0,0,.25)"/>';
       // the gate
       var h = Math.max(icon === 'roller' ? 0 : 4, H * (1 - p));
