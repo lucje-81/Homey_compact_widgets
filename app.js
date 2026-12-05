@@ -364,7 +364,17 @@ class CompactWidgetsApp extends Homey.App {
     if (added) await this.queueSync();
     return {
       devices, language: this.homey.i18n.getLanguage(), icons: this.homey.settings.get(ICONS_KEY) || {}, gates: this.gatesPublic(),
+      location: this.homeyLocation(),
     };
+  }
+
+  /** Where Homey is, for the widgets that work out the sun's height (solar sky, the garage by day or night). */
+  homeyLocation() {
+    try {
+      const lat = this.homey.geolocation.getLatitude(), lon = this.homey.geolocation.getLongitude();
+      if (typeof lat === 'number' && typeof lon === 'number' && (lat || lon)) return { lat, lon };
+    } catch (err) { /* no location */ }
+    return null;
   }
 
   /** Everything readable of inverters and batteries for the "Inverter and battery" widget; subscribes to it. */
@@ -411,12 +421,7 @@ class CompactWidgetsApp extends Homey.App {
       }
     }
     if (added) await this.queueSync();
-    // Where Homey is: the solar widget works out the sun's height from it (day, night, low sun)
-    let location = null;
-    try {
-      const lat = this.homey.geolocation.getLatitude(), lon = this.homey.geolocation.getLongitude();
-      if (typeof lat === 'number' && typeof lon === 'number' && (lat || lon)) location = { lat, lon };
-    } catch (err) { /* no location */ }
+    const location = this.homeyLocation();
     return {
       devices,
       language: this.homey.i18n.getLanguage(),

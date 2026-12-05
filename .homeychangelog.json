@@ -1,4 +1,8 @@
 {
+  "0.16.4": {
+    "en": "Gate: day, dusk and night by the sun at Homey's location (a dark sky with moon and stars, a lamp beside the gate, light from the open garage on the driveway); from 1 December to 6 January Christmas lights along the roof and a wreath",
+    "nl": "Poort: dag, schemering en nacht volgens de zon op de locatie van Homey (donkere lucht met maan en sterren, een lamp naast de poort, licht uit de open garage op de oprit); van 1 december tot 6 januari kerstlichtjes langs het dak en een kerstkrans"
+  },
   "0.16.3": {
     "en": "All widgets report their height again when their content grows after drawing (a font that loads late), so nothing is cut off and no scroll bar appears",
     "nl": "Alle widgets geven hun hoogte opnieuw door als hun inhoud na het tekenen groeit (een lettertype dat later laadt), zodat er niets wegvalt en er geen schuifbalk komt"

@@ -77,6 +77,10 @@
     .gbar-meta { display: flex; justify-content: space-between; font-size: 10.5px; opacity: .65; margin: -3px 6px 0; font-variant-numeric: tabular-nums; }
     .gate-lamp { animation: glamp .9s steps(1, end) infinite; animation-delay: var(--t, 0s); }
     @keyframes glamp { 0% { opacity: 1; } 50% { opacity: .12; } }
+    .xmas-bulb { animation: xbulb 2.2s ease-in-out infinite; }
+    @keyframes xbulb { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    .gate-star { animation: gstar 3.4s ease-in-out infinite; }
+    @keyframes gstar { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
     .gate-arrow { animation: garrow 1.2s ease-in-out infinite; animation-delay: var(--t, 0s); }
     @keyframes garrow { 0% { opacity: 0; transform: translateY(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--dy, -6px)); } }
   </style>
@@ -134,32 +138,85 @@
     // that comes on as the gate opens, an orange lamp that flashes while the gate moves. The gate itself as its kind:
     // sectional (panels), up-and-over (ribs; it swings out at the bottom while it moves), roller (slats into a box).
     var gateUid = 0;
+    // ---- Day, dusk or night at Homey's location (the sun's height, NOAA's short formula); by the clock without one ----
+    function sunElevation(date) {
+      var loc = state.location;
+      if (!loc) return null;
+      var rad = Math.PI / 180, d = date.getTime() / 86400000 - 10957.5;
+      var g = (357.529 + 0.98560028 * d) * rad, q = 280.459 + 0.98564736 * d;
+      var L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad, e = (23.439 - 0.00000036 * d) * rad;
+      var dec = Math.asin(Math.sin(e) * Math.sin(L)), ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+      var gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24;
+      var ha = (gmst * 15 + loc.lon) * rad - ra, lat = loc.lat * rad;
+      return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)) / rad;
+    }
+    function daylight() {
+      var now = new Date(), elev = sunElevation(now);
+      if (elev != null) return elev > 2 ? 'day' : elev > -6 ? 'dusk' : 'night';
+      var h = now.getHours();
+      return h >= 8 && h < 18 ? 'day' : (h === 7 || h === 18) ? 'dusk' : 'night';
+    }
+    var SCENE = {
+      day: { sky: ['#9fc9ef', '#dcebf7'], wall: ['#efe9df', '#ddd4c6'], roof: ['#7a4636', '#5e3328'], frame: '#cfc5b5', grass: '#8fb36f', pave: ['#c9c3b8', '#aca597'], window: '#8fb1cf' },
+      dusk: { sky: ['#41507f', '#f0a070'], wall: ['#cbbcac', '#ad9e8e'], roof: ['#5d3429', '#46261e'], frame: '#a99d8d', grass: '#64804d', pave: ['#a49d92', '#888174'], window: '#ffcf7a' },
+      night: { sky: ['#0b1230', '#25325c'], wall: ['#5e5d68', '#4a4954'], roof: ['#3a241f', '#2c1a16'], frame: '#4f4d57', grass: '#2f4029', pave: ['#5f5c58', '#4b4844'], window: '#ffc864' },
+    };
+    // From 1 December to Epiphany (6 January) the garage is decorated
+    function festive() { var d = new Date(); return (d.getMonth() === 11) || (d.getMonth() === 0 && d.getDate() <= 6) ? 'x' : ''; }
+    var XMAS = ['#ff4d4d', '#ffd23f', '#4dd97a', '#4da6ff', '#ff8cdb'];
+    function xmasLights(dark) {
+      // bulbs hanging from the roof's edge, on both slopes; they twinkle one after the other
+      var out = '<path d="M14 47.5Q57 31 100 14.5M100 14.5Q143 31 186 47.5" fill="none" stroke="#2c3b2c" stroke-width=".8"/>';
+      for (var k = 0; k <= 16; k++) {
+        var f = k / 16, x = 14 + f * 172;
+        var y = x <= 100 ? 47.5 - (x - 14) / 86 * 33 : 14.5 + (x - 100) / 86 * 33;
+        out += '<g class="xmas-bulb" style="animation-delay:calc(var(--t) - ' + (k * 0.37).toFixed(2) + 's)"><circle cx="' + x.toFixed(1) + '" cy="' + (y + 3).toFixed(1) + '" r="1.9" fill="' + XMAS[k % XMAS.length] + '"/>'
+          + (dark ? '<circle cx="' + x.toFixed(1) + '" cy="' + (y + 3).toFixed(1) + '" r="4.5" fill="' + XMAS[k % XMAS.length] + '" opacity=".35"/>' : '') + '</g>';
+      }
+      return out;
+    }
+    function wreath() {
+      var out = '<circle cx="100" cy="31" r="6.5" fill="none" stroke="#2f7a3a" stroke-width="3.2"/>';
+      for (var k = 0; k < 8; k++) {
+        var a = k * Math.PI / 4;
+        out += '<circle cx="' + (100 + 6.5 * Math.cos(a)).toFixed(1) + '" cy="' + (31 + 6.5 * Math.sin(a)).toFixed(1) + '" r="1.1" fill="' + (k % 2 ? '#e03b3b' : '#46a352') + '"/>';
+      }
+      return out + '<path d="M97.5 37.5l2.5-2 2.5 2-2.5 1.2z" fill="#e03b3b"/>';
+    }
     function bigGate(icon, p, moving, dir) {
       var id = 'gg' + (++gateUid);
+      var light = daylight(), C = SCENE[light], dark = light !== 'day';
       var x0 = 50, y0 = 58, W = 100, H = 62;
       var t = -((Date.now() / 1000) % 36000).toFixed(2) + 's';
       var out = '<svg viewBox="0 0 200 136" style="--t:' + t + '"><defs>'
-        + '<linearGradient id="' + id + 'sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc9ef"/><stop offset="1" stop-color="#dcebf7"/></linearGradient>'
-        + '<linearGradient id="' + id + 'wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe9df"/><stop offset="1" stop-color="#ddd4c6"/></linearGradient>'
-        + '<linearGradient id="' + id + 'roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4636"/><stop offset="1" stop-color="#5e3328"/></linearGradient>'
+        + '<linearGradient id="' + id + 'sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.sky[0] + '"/><stop offset="1" stop-color="' + C.sky[1] + '"/></linearGradient>'
+        + '<linearGradient id="' + id + 'wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.wall[0] + '"/><stop offset="1" stop-color="' + C.wall[1] + '"/></linearGradient>'
+        + '<linearGradient id="' + id + 'roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.roof[0] + '"/><stop offset="1" stop-color="' + C.roof[1] + '"/></linearGradient>'
         + '<linearGradient id="' + id + 'in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2e35"/><stop offset="1" stop-color="#3b3f46"/></linearGradient>'
         + '<radialGradient id="' + id + 'lit" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>'
         + '<linearGradient id="' + id + 'door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a616b"/><stop offset="1" stop-color="#434951"/></linearGradient>'
-        + '<linearGradient id="' + id + 'pave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c3b8"/><stop offset="1" stop-color="#aca597"/></linearGradient>'
+        + '<linearGradient id="' + id + 'pave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.pave[0] + '"/><stop offset="1" stop-color="' + C.pave[1] + '"/></linearGradient>'
+        + '<linearGradient id="' + id + 'spill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></linearGradient>'
+        + '<radialGradient id="' + id + 'wl" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffd98a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>'
         + '<radialGradient id="' + id + 'beam" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff5c8" stop-opacity=".95"/><stop offset="1" stop-color="#fff5c8" stop-opacity="0"/></radialGradient>'
         + '<radialGradient id="' + id + 'glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffa62b" stop-opacity=".9"/><stop offset="1" stop-color="#ffa62b" stop-opacity="0"/></radialGradient>'
         + '<clipPath id="' + id + 'op"><rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '"/></clipPath></defs>'
         // sky, ground and driveway
         + '<rect x="0" y="0" width="200" height="136" fill="url(#' + id + 'sky)"/>'
-        + '<rect x="0" y="120" width="200" height="16" fill="#8fb36f"/>'
+        + (light === 'night' ? '<path d="M36.5 13.6a6.6 6.6 0 1 0 4.6 10.6 5.4 5.4 0 0 1-4.6-10.6z" fill="#f4f1d0"/>'
+          + [[60, 10, .9], [150, 14, .8], [172, 30, 1], [14, 34, .7], [128, 6, .7], [186, 10, .8], [48, 30, .6]].map(function (st, k) {
+            return '<circle class="gate-star" style="animation-delay:calc(var(--t) - ' + (k * 0.7) + 's)" cx="' + st[0] + '" cy="' + st[1] + '" r="' + st[2] + '" fill="#fff"/>';
+          }).join('') : '')
+        + '<rect x="0" y="120" width="200" height="16" fill="' + C.grass + '"/>'
         + '<path d="M' + x0 + ' 120h' + W + 'l18 16H' + (x0 - 18) + 'z" fill="url(#' + id + 'pave)"/>'
         + '<path d="M' + (x0 + 8) + ' 124.5h84M' + (x0 + 2) + ' 130h96" stroke="rgba(0,0,0,.08)" stroke-width="1"/>'
         // the building
         + '<path d="M20 120V44L100 12l80 32v76z" fill="url(#' + id + 'wall)"/>'
-        + '<circle cx="100" cy="31" r="6" fill="#cfc5b5"/><circle cx="100" cy="31" r="4.4" fill="#8fb1cf"/><path d="M100 26.6v8.8M95.6 31h8.8" stroke="#cfc5b5" stroke-width="1.1"/>'
+        + (festive() ? wreath() : '<circle cx="100" cy="31" r="6" fill="' + C.frame + '"/><circle cx="100" cy="31" r="4.4" fill="' + C.window + '"/><path d="M100 26.6v8.8M95.6 31h8.8" stroke="' + C.frame + '" stroke-width="1.1"/>')
         + '<path d="M10 44L100 8l90 36v5L100 13 10 49z" fill="url(#' + id + 'roof)"/>'
         + '<path d="M16 46.5L100 13l84 33.5" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/>'
-        + '<rect x="' + (x0 - 5) + '" y="' + (y0 - 5) + '" width="' + (W + 10) + '" height="' + (H + 5) + '" rx="1.5" fill="#cfc5b5"/>'
+        + (festive() ? xmasLights(dark) : '')
+        + '<rect x="' + (x0 - 5) + '" y="' + (y0 - 5) + '" width="' + (W + 10) + '" height="' + (H + 5) + '" rx="1.5" fill="' + C.frame + '"/>'
         // inside: dark, lit from the ceiling as the gate opens, and the car
         + '<g clip-path="url(#' + id + 'op)"><rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="url(#' + id + 'in)"/>'
         + '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="url(#' + id + 'lit)" opacity="' + Math.min(1, p * 1.6).toFixed(2) + '"/>'
@@ -206,6 +263,14 @@
         }
       }
       out += '</g>';
+      // after dark: the light of the open garage falls on the driveway, and a lamp beside the gate lights the wall
+      if (dark) {
+        if (p > 0.02) out += '<path d="M' + x0 + ' 120h' + W + 'l18 16H' + (x0 - 18) + 'z" fill="url(#' + id + 'spill)" opacity="' + Math.min(1, p * 1.3).toFixed(2) + '"/>';
+        out += '<path d="M' + (x0 - 16) + ' ' + (y0 + 4) + 'l-14 56h28z" fill="url(#' + id + 'wl)"/>'
+          + '<rect x="' + (x0 - 19) + '" y="' + (y0 - 2) + '" width="6" height="8" rx="1.5" fill="#3a3a40"/><rect x="' + (x0 - 18) + '" y="' + (y0 - 1) + '" width="4" height="5" rx="1" fill="#ffe2a0"/>';
+      } else {
+        out += '<rect x="' + (x0 - 19) + '" y="' + (y0 - 2) + '" width="6" height="8" rx="1.5" fill="#55595f"/><rect x="' + (x0 - 18) + '" y="' + (y0 - 1) + '" width="4" height="5" rx="1" fill="#c9ccd1"/>';
+      }
       // a roller door's box over the opening
       if (icon === 'roller') out += '<rect x="' + (x0 - 3) + '" y="' + (y0 - 9) + '" width="' + (W + 6) + '" height="9" rx="2" fill="#6a7079"/>';
       // the orange lamp over the gate: flashes while it moves
@@ -536,6 +601,7 @@
           state.devices = (data && data.devices) || [];
           state.icons = (data && data.icons) || {};
           setGates(data && data.gates);
+          state.location = (data && data.location) || null;
           state.language = data && data.language;
           if (state.language) document.documentElement.lang = state.language;
           render();
@@ -557,6 +623,13 @@
       Homey.on('gates', function (info) { setGates(info); render(); });
       var lastWidth = root.clientWidth;
       window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
+      // the garage turns dark at sunset and light at sunrise: redraw when that changes (not while a slider is held)
+      var lastLight = daylight() + festive();
+      setInterval(function () {
+        var now = daylight() + festive();
+        var dragging = document.activeElement && document.activeElement.type === 'range';
+        if (now !== lastLight && !dragging && Object.keys(state.gates).length) { lastLight = now; render(); }
+      }, 60000);
       load();
     }
   </script>
