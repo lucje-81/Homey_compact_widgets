@@ -96,6 +96,14 @@
     .tile.cold .v { color: #3a7bd5; }
     .tile.warm .v { color: #e8702a; }
     .tile .sp { font-size: 10px; opacity: .6; font-variant-numeric: tabular-nums; }
+    .tile.sponly .v { opacity: .85; }
+    .tiles.rooms { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+    .rline { font-size: 10px; opacity: .7; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .rline b { font-weight: 700; opacity: 1; }
+    .pill.notice { background: rgba(224,149,42,.2); color: #e0952a; }
+    .rstat { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 8px; font-size: 10px; font-weight: 700; background: rgba(127,127,127,.16); }
+    .rstat.comfort { background: rgba(232,112,42,.2); color: #e8702a; }
+    .rstat.reduced { background: rgba(58,123,213,.18); color: #3a7bd5; }
     .edit { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.25); cursor: default; }
     .edit .hint { font-size: 11px; opacity: .7; margin-bottom: 6px; }
     .opts { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -150,7 +158,8 @@
     function text(c) { return (c.id + ' ' + c.title).toLowerCase(); }
     function isTemp(c) { return c.type === 'number' && (/^measure_temperature/.test(c.id) || c.units === '°C' || c.units === '°F'); }
     function textOf(c) { return c.type === 'string' || c.type === 'enum' || c.type === 'number' ? fmtParts(c, c.value)[0] : ''; }
-    var NOT_SETPOINT = /target|setpoint|setpunt|soll|max|min/;
+    // min / max only as words of their own ("Minimale aanvoer", "max_flow"), not inside one: vloerverwar*min*g
+    var NOT_SETPOINT = /target|setpoint|setpunt|soll|(^|[^a-z])(max|min)(imum|imal|imale|imaal|[^a-z]|$)/;
     var ROLES = {
       room: function (c) { return c.id === 'measure_temperature'; },
       flow: function (c) { return isTemp(c) && /flow|aanvoer|supply|vorlauf|ch_?water|heating_?water|cv_?temp|cv[ -]?water/.test(text(c)) && !/return|retour|rücklauf/.test(text(c)) && !NOT_SETPOINT.test(text(c)); },
@@ -199,6 +208,8 @@
         if ((c.type === 'enum' || c.type === 'string') && /mode|modus/.test(text(c)) && !/system|fault|storing/.test(text(c))) ex.push(c.id);
       });
       boilerRooms(d).forEach(function (c) { ex.push(c.id); var sp = roomSetpointOf(d, c); if (sp) ex.push(sp.id); });
+      // what the room tiles show: setpoints and statuses per circuit
+      circuitsOf(d).forEach(function (r) { r.caps.forEach(function (c) { if (c) ex.push(c.id); }); });
       return ex;
     }
 
@@ -254,19 +265,81 @@
       var n = c.title.replace(/\(.*?\)/g, '').replace(/temperatu(u)?r(e)?/i, '').replace(/\s+/g, ' ').trim();
       return n ? n.charAt(0).toUpperCase() + n.slice(1) : c.title;
     }
+    // ---- Heating circuits as rooms. A boiler names its values per circuit ("Kamertemperatuur Radiatoren", "Huidige
+    // kamersetpoint Vloerverwarming", "Status Radiatoren"): what is left of a title without those words is the circuit.
+    // A circuit with a room temperature is a room with its setpoint; one with only a setpoint (floor heating without a
+    // room sensor) is a room too, showing its setpoint; the status (Comfort, Normaal …) goes with it.
+    function circuitKey(c) {
+      var t = String(c.title || '').toLowerCase().replace(/\(.*?\)/g, ' ')
+        // compound words first (kamertemperatuur, kamersetpoint), then whole words only
+        .replace(/(kamer|room|raum)(temperatu(u)?r(e)?|setpoint|setpunt|soll(wert)?)/g, ' ')
+        .replace(/[^a-z0-9äöüéèëï]+/g, ' ')
+        .replace(/\b(huidige|actuele|aktuelle|current|gewenste|ingestelde|kamer|room|raum|ruimte|setpoint|setpunt|sollwert|soll|temperatuur|temperature|temperatur|temp|status|toestand|bedrijf|state|modus|mode|kring|circuit|heizkreis|van|de|het|of|the|der|die|das)\b/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+      return t || null;
+    }
+    function circuitTitle(key) { return key ? key.charAt(0).toUpperCase() + key.slice(1) : ''; }
+    function roomSetpoints(d) {
+      return d.caps.filter(function (c) {
+        return isTemp(c) && /setpoint|setpunt|soll/.test(text(c)) && !/flow|aanvoer|vorlauf|dhw|warm_?water|hot_?water|boiler|ketel/.test(text(c)) && !c.setable;
+      });
+    }
+    function circuitStatuses(d) {
+      return d.caps.filter(function (c) {
+        return (c.type === 'enum' || c.type === 'string') && /status|toestand|state/.test(text(c)) && !/fault|storing|error|fout|ketel|boiler|brander|burner|system/.test(text(c))
+          && c.value != null && MODE_VALUE.test(textOf(c));
+      });
+    }
+    function circuitsOf(d) {
+      var rows = [], usedSp = [], statuses = circuitStatuses(d);
+      var statusFor = function (key) { return key ? statuses.find(function (x) { return circuitKey(x) === key; }) || null : null; };
+      boilerRooms(d).filter(function (c) { return c.value != null; }).forEach(function (c) {
+        var key = circuitKey(c);
+        // the setpoint of the same circuit by name first; by number (…room2 / …setpoint2) only when the ids have one
+        var sp = (key && roomSetpoints(d).find(function (x) { return circuitKey(x) === key; }))
+          || (/\d$/.test(c.id) ? roomSetpointOf(d, c) : null) || null;
+        if (sp) usedSp.push(sp);
+        rows.push({ name: key && !/^\d+$/.test(key) ? circuitTitle(key) : roomName(c), value: c.value, target: sp ? sp.value : null, status: statusFor(key), caps: [c, sp, statusFor(key)] });
+      });
+      roomSetpoints(d).forEach(function (sp) {
+        var key = circuitKey(sp);
+        if (usedSp.indexOf(sp) >= 0 || !key || sp.value == null || rows.some(function (r) { return r.name.toLowerCase() === key; })) return;
+        rows.push({ name: /^\d+$/.test(key) ? roomName(sp) : circuitTitle(key), value: null, target: sp.value, status: statusFor(key), caps: [sp, statusFor(key)] });
+      });
+      // more per named circuit: humidity, its own flow and flow setpoint, its mode (Tijdprogramma 1)
+      var modeList = modeCaps(d);
+      rows.forEach(function (r) {
+        var key = r.name.toLowerCase();
+        if (/^\d+$/.test(key) || /^kamer kring/.test(key)) return;
+        var of = function (test) { return d.caps.find(function (c) { return c.value != null && String(c.title || '').toLowerCase().indexOf(key) >= 0 && test(c); }) || null; };
+        r.humidity = of(function (c) { return c.type === 'number' && (/vochtig|humid|feucht/.test(text(c)) || c.id.indexOf('measure_humidity') === 0); });
+        r.flow = of(function (c) { return isTemp(c) && /aanvoer|flow|supply|vorlauf/.test(text(c)) && !/setpunt|setpoint|soll|target/.test(text(c)); });
+        r.flowTarget = of(function (c) { return isTemp(c) && /aanvoer|flow|supply|vorlauf/.test(text(c)) && /setpunt|setpoint|soll|target/.test(text(c)); });
+        r.mode = modeList.find(function (c) { return String(c.title || '').toLowerCase().indexOf(key) >= 0; })
+          || of(function (c) { return (c.type === 'enum' || c.type === 'string') && /mode|modus|regime|betriebsart|programma/.test(text(c)) && !/status|fault|storing|fase|phase/.test(text(c)); });
+        r.caps = r.caps.concat([r.humidity, r.flow, r.flowTarget, r.mode]);
+      });
+      return rows;
+    }
     function roomsHtml(d) {
-      var rows = boilerRooms(d).filter(function (c) { return c.value != null; })
-        .map(function (c) { return { name: roomName(c), value: c.value, target: (roomSetpointOf(d, c) || {}).value }; });
+      var rows = circuitsOf(d);
       roomDevices().forEach(function (r) {
         var t = targetOf(r) || cap(r, 'target_temperature');
         rows.push({ name: r.name, value: cap(r, 'measure_temperature').value, target: t ? t.value : null });
       });
       if (!rows.length) return '';
-      return '<div class="group-label">' + esc(Homey.__('rooms')) + '</div><div class="tiles" style="margin-top:5px">' + rows.map(function (r) {
-        var v = Number(r.value), tg = Number(r.target);
-        var cls = r.target != null && !isNaN(v) && !isNaN(tg) ? (v < tg - 0.5 ? ' cold' : v > tg + 1 ? ' warm' : '') : '';
-        return '<div class="tile room' + cls + '"><svg viewBox="0 0 24 24"><path d="' + TILE_ICONS.room + '"/></svg><div class="v">' + esc(deg(r.value)) + '</div>'
-          + (r.target != null ? '<div class="sp">→ ' + esc(deg(r.target)) + '</div>' : '') + '<div class="l">' + esc(r.name) + '</div></div>';
+      return '<div class="group-label">' + esc(Homey.__('rooms')) + '</div><div class="tiles rooms" style="margin-top:5px">' + rows.map(function (r) {
+        var v = Number(r.value), tg = Number(r.target), measured = r.value != null && !isNaN(v);
+        var cls = measured && r.target != null && !isNaN(tg) ? (v < tg - 0.5 ? ' cold' : v > tg + 1 ? ' warm' : '') : '';
+        var status = r.status ? textOf(r.status) : '';
+        return '<div class="tile room' + cls + (measured ? '' : ' sponly') + '"><svg viewBox="0 0 24 24"><path d="' + TILE_ICONS.room + '"/></svg>'
+          + '<div class="v">' + esc(deg(measured ? r.value : r.target)) + '</div>'
+          + (measured ? (r.target != null ? '<div class="sp">→ ' + esc(deg(r.target)) + '</div>' : '') : '<div class="sp">' + esc(Homey.__('setpointOnly')) + '</div>')
+          + '<div class="l">' + esc(r.name) + '</div>'
+          + (r.humidity && Number(r.humidity.value) > 0 ? '<div class="rline">' + esc(Homey.__('humidity')) + ' <b>' + esc(loc(r.humidity.value, 0)) + '%</b></div>' : '')
+          + (r.flow ? '<div class="rline">' + esc(Homey.__('flow')) + ' <b>' + esc(deg(r.flow.value)) + '</b>' + (r.flowTarget ? ' → ' + esc(deg(r.flowTarget.value)) : '') + '</div>' : '')
+          + (r.mode ? '<div class="rline">' + esc(textOf(r.mode)) + '</div>' : '')
+          + (status ? '<div class="rstat ' + modeKind(status) + '">' + esc(status) + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }
     // The heating mode: a value such as Comfort, Normaal, Verlaagd, Eco, Vorstbeveiliging. On the boiler first, else on
@@ -440,8 +513,11 @@
       if (d.missing) return '<div class="card na"><div class="name">' + esc(Homey.__('missing')) + '</div></div>';
       var room = find(d, 'room'), target = targetOf(d), flow = find(d, 'flow') || (room ? null : find(d, 'boiler')), pressure = find(d, 'pressure');
       var mod = find(d, 'modulation'), burner = find(d, 'burner'), hw = find(d, 'hotwater'), power = find(d, 'power');
-      var modes = modesOf(d);
-      var modeCapsShown = modes.map(function (m) { return m.cap; });
+      var circuitCaps = [];
+      if (d === boilers()[0]) circuitsOf(d).forEach(function (r) { (r.caps || []).forEach(function (c) { if (c) circuitCaps.push(c); }); });
+      var allModes = modesOf(d);
+      var modes = allModes.filter(function (m) { return circuitCaps.indexOf(m.cap) < 0; });
+      var modeCapsShown = allModes.map(function (m) { return m.cap; });
       var phase = find(d, 'phase') || find(d, 'phase2') || (modes.length ? null : find(d, 'mode')), fault = find(d, 'fault');
       if (phase && modeCapsShown.indexOf(phase) >= 0) phase = null;
       var modVal = mod ? Number(mod.value) : null;
@@ -456,6 +532,8 @@
       var hasAlarmCaps = d.caps.some(function (c) { return /^alarm_/.test(c.id); });
       var faultText = fault && fault.value && (al.length || !hasAlarmCaps) && !/^(geen|none|no|ok|keine?)\b/i.test(textOf(fault)) ? textOf(fault) : '';
       var mode = al.length || faultText ? 'fault' : burning && hotWater ? 'dhw' : burning ? 'heat' : 'idle';
+      // a status text that is no fault (no alarm on): "Onderhoud nodig" as a notice
+      var notice = !faultText && fault && fault.value && !/^(geen|none|no|ok|keine?|normaal|normal)\b/i.test(textOf(fault)) ? textOf(fault) : '';
       var main = room || flow;
       var eyebrow = mode === 'fault' ? Homey.__('fault')
         : mode === 'dhw' ? Homey.__('hotWater') + (modVal ? ' · ' + loc(modVal, 0) + '%' : '')
@@ -471,7 +549,8 @@
       }
       var html = '<div class="card st-' + mode + (mode === 'heat' || mode === 'dhw' ? ' live' : '') + (d.available === false ? ' na' : '') + '" data-id="' + esc(d.id) + '">'
         + '<div class="top"><div class="art">' + boilerArt(mode, modVal) + '</div><div class="txt"><div class="name">' + esc(d.name) + '</div>'
-        + (modes.length ? '<div class="pills">' + modes.map(function (m) { return '<span class="pill ' + m.kind + '" title="' + esc(m.cap.title) + '">' + esc(m.label) + '</span>'; }).join('') + '</div>' : '')
+        + (modes.length || notice ? '<div class="pills">' + modes.map(function (m) { return '<span class="pill ' + m.kind + '" title="' + esc(m.cap.title) + '">' + esc(m.label) + '</span>'; }).join('')
+          + (notice ? '<span class="pill notice" title="' + esc(fault.title) + '">⚠ ' + esc(notice) + '</span>' : '') + '</div>' : '')
         + '<div class="eyebrow" title="' + esc(phaseFull) + '"><i></i><span>' + esc(eyebrow) + '</span></div>'
         + '<div class="headline">' + (main ? esc(loc(main.value, 1)) + '<small>°C</small>' : '–') + '</div>'
         + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '') + '</div></div>';
