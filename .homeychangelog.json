@@ -1,4 +1,8 @@
 {
+  "0.15.0": {
+    "en": "Appliances widget redesigned: an animated drawing of each appliance (water and laundry turning, a dryer tumbling, a dishwasher spraying) inside a progress ring, a colour per state, the time left large, details as tiles with icons",
+    "nl": "Widget Huishoudapparaten in een nieuw jasje: een geanimeerde tekening van elk apparaat (draaiend water en wasgoed, tuimelende droogkast, sproeiende vaatwasser) in een voortgangsring, een kleur per toestand, de resterende tijd groot, details als tegels met iconen"
+  },
   "0.14.2": {
     "en": "Appliances widget: choose the drying target of a dryer in the details; a washer also shows Smart Control, child lock, rinse cycles, washes until drum clean and total energy",
     "nl": "Widget Huishoudapparaten: kies het droogdoel van de droogkast in de details; de wasmachine toont ook Smart Control, kinderslot, spoelbeurten, wasbeurten tot trommelreiniging en totale energie"
