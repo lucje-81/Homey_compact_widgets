@@ -217,5 +217,8 @@
   "sky_night": "Night",
   "sky_sunrise": "Sunrise",
   "sky_sunset": "Sunset",
-  "battery": "Battery"
+  "battery": "Battery",
+  "gate_bar_closed": "Closed",
+  "gate_bar_open": "Open",
+  "gate_bar_pct": "open"
 }
