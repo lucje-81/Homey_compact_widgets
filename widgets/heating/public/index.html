@@ -484,8 +484,9 @@
       [6, 12, 18].forEach(function (h) { out += '<path d="M' + (W * h / 24) + ' ' + H + 'v-3" stroke="currentColor" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/>'; });
       var when = new Date(peak[0]);
       var hhmm = ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2);
-      var label = c === find(d, 'flow') ? Homey.__('flowToday') : Homey.__('today');
-      return out + '</svg><div class="curve-meta"><span>' + esc(label) + '</span><span>' + esc(Homey.__('max')) + ' ' + esc(deg(peak[1])) + ' · ' + hhmm + '</span></div>';
+      var chosen = (state.fields[curveKey(d)] || [])[0];
+      var label = !chosen && c === find(d, 'flow') ? Homey.__('flowToday') : Homey.__('today') + ' · ' + c.title;
+      return out + '</svg><div class="curve-meta"><span>' + esc(label) + '</span><span>' + esc(Homey.__('max')) + ' ' + esc(isTemp(c) ? deg(peak[1]) : fmt(c, peak[1])) + ' · ' + hhmm + '</span></div>';
     }
 
     function statsHtml(d, ids) {
@@ -506,7 +507,17 @@
           return '<span class="opt' + (i >= 0 ? ' sel' : '') + '" data-opt="' + esc(c.id) + '">' + (i >= 0 ? '<b>' + (i + 1) + '</b>' : '')
             + esc(c.title) + '<span>' + esc(fmt(c, c.value)) + '</span></span>';
         }).join('') + '</div>'
+        + '</div>' + (state.settings.curve === false ? '' : trendHtml(d))
         + '<div class="actions"><button data-do="auto">' + esc(Homey.__('automatic')) + '</button><button class="primary" data-do="done">' + esc(Homey.__('done')) + '</button></div></div>';
+    }
+    // Which value the day curve follows: one at a time, "Automatic" = the flow temperature
+    function trendHtml(d) {
+      var chosen = (state.fields[curveKey(d)] || [])[0] || '';
+      return '<div class="hint" style="margin-top:10px">' + esc(Homey.__('trendHint')) + '</div><div class="opts">'
+        + '<span class="opt' + (chosen ? '' : ' sel') + '" data-curve="">' + esc(Homey.__('automatic')) + '</span>'
+        + curveChoices(d).map(function (c) {
+          return '<span class="opt' + (c.id === chosen ? ' sel' : '') + '" data-curve="' + esc(c.id) + '">' + esc(c.title) + '<span>' + esc(fmt(c, c.value)) + '</span></span>';
+        }).join('') + '</div>';
     }
 
     function cardHtml(d, idx, width) {
@@ -567,7 +578,13 @@
       return html + '</div>';
     }
 
-    function curveCap(d) { return find(d, 'flow') || find(d, 'boiler') || find(d, 'room'); }
+    // The value in the day curve: chosen in the tap panel (kept with the fields, as "<device>#curve"), else the flow
+    function curveKey(d) { return d.id + '#curve'; }
+    function curveCap(d) {
+      var chosen = (state.fields[curveKey(d)] || [])[0];
+      return (chosen && cap(d, chosen)) || find(d, 'flow') || find(d, 'boiler') || find(d, 'room');
+    }
+    function curveChoices(d) { return d.caps.filter(function (c) { return c.type === 'number' && c.value != null && !c.setable; }); }
 
     function render() {
       var root = document.getElementById('root');
@@ -628,6 +645,15 @@
       var stepBtn = e.target.closest('[data-step]');
       if (stepBtn) return stepTarget(d, cap(d, stepBtn.getAttribute('data-cap')), Number(stepBtn.getAttribute('data-step')));
       if (e.target.closest('.tgt')) return;
+      var trend = e.target.closest('[data-curve]');
+      if (trend) {
+        var capId = trend.getAttribute('data-curve');
+        if (capId) state.fields[curveKey(d)] = [capId]; else delete state.fields[curveKey(d)];
+        Homey.api('POST', '/fields', { deviceId: curveKey(d), fields: capId ? [capId] : [] }).catch(function (err) { console.error(err); });
+        delete state.history[d.id];
+        render();
+        return loadHistory();
+      }
       var opt = e.target.closest('[data-opt]');
       var doBtn = e.target.closest('[data-do]');
       if (opt) {
@@ -705,7 +731,13 @@
       var root = document.getElementById('root');
       root.addEventListener('click', onClick);
       Homey.on('values', onValues);
-      Homey.on('fields', function (f) { state.fields = f || {}; if (!state.editing) render(); });
+      Homey.on('fields', function (f) {
+        var before = state.devices.map(function (d) { return (state.fields[curveKey(d)] || [])[0] || ''; }).join('|');
+        state.fields = f || {};
+        var after = state.devices.map(function (d) { return (state.fields[curveKey(d)] || [])[0] || ''; }).join('|');
+        if (before !== after) { state.history = {}; loadHistory(); }
+        if (!state.editing) render();
+      });
       var lastWidth = root.clientWidth;
       window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
       setInterval(loadHistory, 5 * 60 * 1000);

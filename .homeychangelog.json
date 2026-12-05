@@ -1,4 +1,8 @@
 {
+  "0.17.2": {
+    "en": "Boiler widget: choose which value the day curve follows (tap the card, Trend); kept in the app for every screen",
+    "nl": "Widget Verwarmingsketel: kies welke waarde de curve van vandaag volgt (tik op de kaart, Trend); bewaard in de app voor elk scherm"
+  },
   "0.17.1": {
     "en": "Boiler widget: every heating circuit as a room (e.g. radiators and floor heating), with its room temperature and setpoint, humidity, its own flow and flow setpoint, mode and status; a maintenance notice such as \"Maintenance needed\" shown at the top; a room called \"floor heating\" was missed before",
     "nl": "Widget Verwarmingsketel: elke kring als kamer (bv. radiatoren en vloerverwarming), met kamertemperatuur en setpunt, vochtigheid, eigen aanvoer en aanvoersetpunt, modus en status; een melding zoals \"Onderhoud nodig\" bovenaan; een kamer \"vloerverwarming\" werd eerder gemist"

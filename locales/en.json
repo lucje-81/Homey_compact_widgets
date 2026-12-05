@@ -222,5 +222,6 @@
   "gate_bar_open": "Open",
   "gate_bar_pct": "open",
   "setpointOnly": "setpoint",
-  "humidity": "Humidity"
+  "humidity": "Humidity",
+  "trendHint": "Trend: which value today's curve follows"
 }
