@@ -6,72 +6,131 @@
     body { margin: 0; color: var(--homey-text-color, #222);
       font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-    .title { font-size: 14px; font-weight: 600; margin: 0 0 4px 2px; }
-    .grid { display: grid; gap: 6px; --big: 24px; --name: 13px; --val: 13px; --icon: 30px; }
-    .grid.size-S { --big: 20px; --name: 12px; --val: 12px; --icon: 26px; }
-    .grid.size-L { --big: 30px; --name: 14px; --val: 15px; --icon: 38px; }
-    .card { min-width: 0; padding: 8px 10px 9px; border-radius: 12px; background: rgba(127,127,127,.12); }
-    .card.na { opacity: .5; }
-    .card.done { background: rgba(46,160,90,.14); }
-    .card.alert { background: rgba(224,67,63,.13); }
-    .head { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    .icon { flex: none; width: var(--icon); height: var(--icon); }
-    .icon svg { width: 100%; height: 100%; overflow: visible; }
-    /* The name may take two lines, so the (short) state label beside it fits whole. */
-    .name { flex: 1 1 auto; min-width: 0; font-size: var(--name); font-weight: 600; line-height: 1.2; overflow: hidden;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-    .chip { flex: none; max-width: 60%; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 9px; background: rgba(127,127,127,.18);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chip.running { background: rgba(58,123,213,.2); color: #3a7bd5; }
-    .chip.paused, .chip.delayed { background: rgba(217,138,28,.2); color: #c27a12; }
-    .chip.finished { background: rgba(46,160,90,.22); color: #23874a; }
-    .chip.action, .chip.error { background: rgba(224,67,63,.9); color: #fff; }
-    .main { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 5px; }
-    .big { font-size: var(--big); font-weight: 650; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .big small { font-size: .5em; font-weight: 600; margin-left: 3px; opacity: .7; }
-    .side { text-align: right; min-width: 0; }
-    .side .l { font-size: 10.5px; opacity: .65; white-space: nowrap; }
-    .side .v { font-size: var(--val); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .bar { position: relative; height: 7px; border-radius: 4px; background: rgba(127,127,127,.22); margin-top: 7px; overflow: hidden; }
-    .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #3a7bd5; transition: width .6s ease; }
-    .bar.paused i { background: #d98a1c; }
-    .info { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 11.5px; min-width: 0; }
-    .info .p { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .8; }
-    .info .pc { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .8; }
-    .quiet { margin-top: 4px; font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title { font-size: 14px; font-weight: 600; margin: 0 0 6px 2px; }
+    .grid { display: grid; gap: 8px; align-items: start; --art: 62px; --big: 25px; --name: 12px; }
+    .grid.size-S { --art: 50px; --big: 21px; --name: 11px; }
+    .grid.size-L { --art: 80px; --big: 31px; --name: 13px; }
     .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
-    .card { cursor: pointer; }
-    .card.open { cursor: default; }
-    .card.open .head, .card.open .main, .card.open .bar, .card.open .info, .card.open .quiet { cursor: pointer; }
-    .detail { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.25); }
-    .rows { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 3px 10px; font-size: 12px; }
-    .rows .l { opacity: .65; white-space: nowrap; }
-    .rows .v { font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-    .actions { display: flex; gap: 6px; margin-top: 9px; }
-    .actions button { flex: 1; height: 36px; border: none; border-radius: 10px; background: rgba(127,127,127,.2); color: inherit;
-      font-size: 13px; font-weight: 600; cursor: pointer; }
-    .actions button.primary { background: #3a7bd5; color: #fff; }
-    .actions button.stop { background: rgba(224,67,63,.85); color: #fff; }
-    .actions button[disabled] { opacity: .5; }
-    .choice-label { margin-top: 9px; font-size: 11px; opacity: .65; }
-    .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 4px; }
-    .choices button { font: inherit; font-size: 12px; padding: 6px 4px; border-radius: 8px; border: 1px solid rgba(127,127,127,.35);
-      background: transparent; color: inherit; cursor: pointer; }
-    .choices button.sel { border-color: currentColor; font-weight: 600; background: rgba(127,127,127,.15); }
-    .choices button:disabled { opacity: .5; cursor: default; }
-    .note { margin-top: 7px; font-size: 11px; opacity: .65; line-height: 1.35; }
 
-    /* Moving parts: the drum turns while a washer or dryer runs, a dishwasher sprays */
-    .spin { transform-box: fill-box; transform-origin: center; animation: drum 2.4s linear infinite; }
-    .dryer .spin { animation-duration: 3.6s; }
-    .paused .spin, .paused .spray { animation-play-state: paused; }
-    @keyframes drum { to { transform: rotate(360deg); } }
-    .spray { animation: spray 1.1s ease-in-out infinite; }
-    .spray.b { animation-delay: .35s; }
-    .spray.c { animation-delay: .7s; }
-    @keyframes spray { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
-    .waves { animation: waves 2.4s ease-in-out infinite alternate; }
-    @keyframes waves { to { transform: translateY(-1px); } }
+    /* One colour per state: --a is the accent, --tint the card's wash of it */
+    .card { --a: #7d8796; --tint: rgba(127,127,127,.07); position: relative; overflow: hidden; min-width: 0; padding: 10px 11px;
+      border-radius: 16px; cursor: pointer; border: 1px solid rgba(127,127,127,.14);
+      background: linear-gradient(140deg, var(--tint) 0%, rgba(127,127,127,.06) 75%); transition: background .4s; }
+    .card.st-ready, .card.st-idle { --a: #3aa6a0; --tint: rgba(58,166,160,.1); }
+    .card.st-running { --a: #3a7bd5; --tint: rgba(58,123,213,.2); }
+    .card.st-paused { --a: #e0952a; --tint: rgba(224,149,42,.18); }
+    .card.st-delayed { --a: #8a6cf0; --tint: rgba(138,108,240,.17); }
+    .card.st-finished { --a: #2ea05a; --tint: rgba(46,160,90,.2); }
+    .card.st-action, .card.st-error { --a: #e0433f; --tint: rgba(224,67,63,.2); }
+    .card.st-off, .card.st-unknown { --a: #8a8f98; }
+    .card.na { opacity: .5; }
+    .card.open { cursor: default; }
+    /* a finished appliance: a soft light passes over the card now and then */
+    .card.st-finished::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%);
+      transform: translateX(-120%); animation: sheen 7s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes sheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+    .top { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+    .card { container-type: inline-size; }
+    @container (max-width: 250px) {
+      .top { flex-direction: column; gap: 6px; text-align: center; padding-top: 2px; }
+      .art { width: calc(var(--art) * 1.22); height: calc(var(--art) * 1.22); }
+      .txt { width: 100%; }
+      .eyebrow { justify-content: center; }
+    }
+    .art { flex: none; width: var(--art); height: var(--art); }
+    .art svg { width: 100%; height: 100%; overflow: visible; display: block; }
+    .txt { flex: 1 1 auto; min-width: 0; }
+    .name { font-size: var(--name); font-weight: 600; opacity: .72; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .eyebrow { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; font-weight: 700;
+      color: var(--a); white-space: nowrap; min-width: 0; }
+    .eyebrow span { overflow: hidden; text-overflow: ellipsis; }
+    .eyebrow i { flex: none; }
+    .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--a); }
+    .st-running .eyebrow i { animation: pulse 1.6s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--a); opacity: 1; } 50% { box-shadow: 0 0 0 4px transparent; opacity: .55; } }
+    .headline { font-size: var(--big); font-weight: 700; line-height: 1.08; letter-spacing: -.01em; margin-top: 1px;
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .headline.word { font-size: calc(var(--big) * .84); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .headline small { font-size: .5em; font-weight: 600; margin-left: 3px; opacity: .65; letter-spacing: 0; }
+    .st-finished .headline, .st-action .headline, .st-error .headline { color: var(--a); }
+    .st-off .headline { opacity: .55; }
+    .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; opacity: .75; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .sub b { font-weight: 700; opacity: 1; }
+
+    /* The drawing: ring with progress, the appliance's window, a badge for the state */
+    .ring-track { fill: none; stroke: rgba(127,127,127,.18); stroke-width: 3.5; }
+    .ring { fill: none; stroke: var(--a); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dasharray .8s ease; }
+    .ring.wait { stroke-dasharray: 2 6.2; animation: turn 14s linear infinite; transform-origin: 32px 32px; animation-delay: var(--t, 0s); }
+    .ring.busy { animation: turn 2.2s linear infinite; transform-origin: 32px 32px; animation-delay: var(--t, 0s); }
+    .st-action .ring, .st-error .ring { animation: blink 1.4s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+    .body { fill: rgba(127,127,127,.15); }
+    .rim { fill: none; stroke: rgba(127,127,127,.5); stroke-width: 2.6; }
+    .glass { fill: rgba(127,127,127,.12); }
+    .st-running .k-washer .glass, .st-paused .k-washer .glass { fill: rgba(58,123,213,.16); }
+    .st-running .k-dryer .glass, .st-paused .k-dryer .glass { fill: rgba(240,150,60,.16); }
+    .shine { fill: none; stroke: #fff; stroke-opacity: .55; stroke-width: 1.6; stroke-linecap: round; }
+    .st-off .art svg, .st-unknown .art svg { filter: grayscale(1); opacity: .55; }
+    .water { fill: var(--a); opacity: .38; animation: slosh 2.4s ease-in-out infinite alternate; animation-delay: var(--t, 0s); }
+    .water.b { opacity: .22; animation-duration: 3.1s; animation-direction: alternate-reverse; }
+    @keyframes slosh { from { transform: translateX(-8px); } to { transform: translateX(6px); } }
+    .tumble { transform-origin: 32px 32px; animation: turn 2.4s linear infinite; animation-delay: var(--t, 0s); }
+    .k-dryer .tumble { animation: tumble 3s cubic-bezier(.45,.05,.55,.95) infinite; animation-delay: var(--t, 0s); }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @keyframes tumble { 0% { transform: rotate(0); } 45% { transform: rotate(200deg); } 55% { transform: rotate(190deg); } 100% { transform: rotate(360deg); } }
+    .bubble { fill: #fff; opacity: 0; animation: rise 2.2s ease-in infinite; animation-delay: var(--t, 0s); }
+    .bubble.b { animation-duration: 2.9s; } .bubble.c { animation-duration: 1.7s; }
+    @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .8; } 100% { transform: translateY(-16px); opacity: 0; } }
+    .heat { fill: none; stroke: #f0963c; stroke-width: 1.5; stroke-linecap: round; opacity: 0; animation: heat 2.4s ease-out infinite; animation-delay: var(--t, 0s); }
+    .heat.b { animation-duration: 3s; } .heat.c { animation-duration: 2s; }
+    @keyframes heat { 0% { transform: translateY(5px); opacity: 0; } 40% { opacity: .9; } 100% { transform: translateY(-9px); opacity: 0; } }
+    .arm { transform-origin: 32px 44px; animation: armturn 1.6s ease-in-out infinite alternate; animation-delay: var(--t, 0s); }
+    @keyframes armturn { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
+    .drop { fill: var(--a); opacity: 0; animation: drop 1.3s ease-out infinite; animation-delay: var(--t, 0s); }
+    .drop.b { animation-duration: 1.05s; } .drop.c { animation-duration: 1.5s; }
+    @keyframes drop { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: .9; } 100% { transform: translateY(-15px); opacity: 0; } }
+    .sparkle { fill: #fff; transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    .sparkle.b { animation-duration: 3.3s; } .sparkle.c { animation-duration: 2.1s; }
+    @keyframes twinkle { 0%, 100% { transform: scale(.3); opacity: .2; } 50% { transform: scale(1); opacity: 1; } }
+    .badge circle { fill: var(--a); stroke: var(--homey-background-color, #fff); stroke-width: 2; }
+    .badge path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .badge .f { fill: #fff; stroke: none; }
+    .st-finished .badge { transform-box: fill-box; transform-origin: center; animation: pop .5s cubic-bezier(.3,1.6,.6,1) both; }
+    @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+    .st-paused .art *, .st-paused .eyebrow i { animation-play-state: paused !important; }
+    @media (prefers-reduced-motion: reduce) { .card *, .card::after { animation: none !important; } }
+
+    /* Details: tiles like the appliance's own page in Homey, then what can be done */
+    .detail { margin-top: 10px; cursor: default; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr)); gap: 6px; }
+    @container (max-width: 250px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .tile { min-width: 0; padding: 7px 4px 6px; border-radius: 11px; background: rgba(127,127,127,.1); text-align: center; }
+    .tile svg { width: 19px; height: 19px; fill: none; stroke: var(--a); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; margin: 0 auto 3px; }
+    .tile .v { font-size: 13.5px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .tile .l { font-size: 10px; opacity: .62; line-height: 1.2; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+    .group-label { margin: 11px 2px 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
+    .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 5px; }
+    .choices button { font: inherit; font-size: 11.5px; font-weight: 600; padding: 7px 4px 6px; border-radius: 11px; color: inherit; cursor: pointer;
+      border: 1.5px solid transparent; background: rgba(127,127,127,.1); line-height: 1.2; }
+    .choices button .lvl { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 12px; margin-bottom: 4px; }
+    .choices button .lvl i { width: 4px; border-radius: 2px; background: rgba(127,127,127,.35); }
+    .choices button .lvl i.on { background: var(--a); }
+    .choices button.sel { border-color: var(--a); background: rgba(127,127,127,.16); }
+    .choices button:disabled { opacity: .5; cursor: default; }
+    .actions { display: flex; gap: 6px; margin-top: 10px; }
+    .actions button { flex: 1 1 0; min-width: 0; padding: 0 6px; white-space: nowrap; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border: none; border-radius: 20px;
+      background: rgba(127,127,127,.16); color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform .1s; }
+    .actions button:active { transform: scale(.96); }
+    .actions button svg { flex: none; width: 14px; height: 14px; }
+    .actions button.primary { background: var(--a); color: #fff; box-shadow: 0 3px 10px -3px var(--a); }
+    .actions button.stop { background: #e0433f; color: #fff; }
+    .actions button[disabled] { opacity: .5; }
+    .note { display: flex; gap: 6px; margin-top: 8px; padding: 7px 9px; border-radius: 10px; background: rgba(127,127,127,.08);
+      font-size: 11px; line-height: 1.35; opacity: .85; }
+    .note svg { flex: none; width: 14px; height: 14px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   </style>
 </head>
 <body>
@@ -199,37 +258,114 @@
       catch (e) { return (t.getHours() < 10 ? '0' : '') + t.getHours() + ':' + (t.getMinutes() < 10 ? '0' : '') + t.getMinutes(); }
     }
 
-    // ---- Icons (our own drawings) ----
-    function iconSvg(kind, st) {
+    // ---- The drawing of an appliance (our own): its window with what goes on inside, a ring with the progress ----
+    var uid = 0;
+    function artSvg(kind, st, progress) {
+      var p = 'ap' + (++uid);
       var moving = st === 'running' || st === 'paused';
-      var on = st !== 'off' && st !== 'unknown';
-      var cls = kind + (st === 'paused' ? ' paused' : '');
-      var stroke = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
-      var accent = st === 'finished' ? '#2ea05a' : st === 'error' || st === 'action' ? '#e0433f' : moving ? '#3a7bd5' : 'currentColor';
-      var out = '<svg viewBox="0 0 24 24" class="' + cls + '"><g ' + stroke + '>'
-        + '<rect x="3.5" y="2.5" width="17" height="19" rx="2.4"/><path d="M3.5 7h17"/>'
-        + '<circle cx="6.3" cy="4.8" r=".55" fill="currentColor" stroke="none"/><circle cx="8.3" cy="4.8" r=".55" fill="currentColor" stroke="none"/>'
-        + '<path d="M14.5 4.8h3.5" stroke="' + (on ? accent : 'currentColor') + '"/>';
-      if (kind === 'dishwasher') {
-        out += '<path d="M8 9.2h8" stroke-width="1.8"/>'
-          + '<path d="M6.5 13.5h11M6.5 17.5h11" opacity=".55"/>';
-        if (moving) {
-          out += '<g stroke="' + accent + '" stroke-width="1.5">'
-            + '<path class="spray" d="M9 12.2v-.8"/><path class="spray b" d="M12 12.2v-1.1"/><path class="spray c" d="M15 12.2v-.8"/>'
-            + '<path class="spray b" d="M9 16.2v-.8"/><path class="spray c" d="M12 16.2v-1.1"/><path class="spray" d="M15 16.2v-.8"/></g>';
-        } else if (st === 'finished') {
-          out += '<path d="M9 15l2.2 2.2L15.5 13" stroke="' + accent + '" stroke-width="1.9"/>';
-        }
-      } else {
-        out += '<circle cx="12" cy="14.3" r="5.2"/>';
-        if (st === 'finished') return out + '<path d="M9.7 14.3l1.6 1.6 3.1-3.3" stroke="' + accent + '" stroke-width="1.9"/></g></svg>';
-        out += '<g class="' + (moving ? 'spin' : '') + '" stroke="' + accent + '">';
-        if (kind === 'dryer') out += '<path d="M9.6 12.6c1 .7 1.9.7 2.9 0s1.9-.7 2.9 0M8.9 15.4c1 .7 1.9.7 2.9 0s1.9-.7 2.9 0M10.2 17.6c.7.4 1.3.4 2 0"/>';
-        else out += '<path class="' + (moving ? 'waves' : '') + '" d="M7.6 15.4c1.1-.9 2.2-.9 3.3 0s2.2.9 3.3 0 1.7-.6 2.3-.4"/><circle cx="10.4" cy="12.4" r=".6" fill="' + accent + '" stroke="none"/><circle cx="13.6" cy="12" r=".45" fill="' + accent + '" stroke="none"/>';
-        out += '</g>';
+      var C = 2 * Math.PI * 29.5;
+      var ring = '<circle class="ring-track" cx="32" cy="32" r="29.5"/>';
+      if (moving && progress != null) {
+        ring += '<circle class="ring" cx="32" cy="32" r="29.5" transform="rotate(-90 32 32)" stroke-dasharray="' + (C * Math.max(2, Math.min(100, progress)) / 100).toFixed(1) + ' 999"/>';
+      } else if (moving) {
+        ring += '<g class="ring busy"><circle class="ring" cx="32" cy="32" r="29.5" stroke-dasharray="' + (C * .22).toFixed(1) + ' 999"/></g>';
+      } else if (st === 'delayed') {
+        ring += '<circle class="ring wait" cx="32" cy="32" r="29.5"/>';
+      } else if (st === 'finished' || st === 'action' || st === 'error') {
+        ring += '<circle class="ring" cx="32" cy="32" r="29.5"/>';
       }
-      return out + '</g></svg>';
+      var out = '<svg viewBox="0 0 64 64" class="k-' + kind + '"><defs><clipPath id="' + p + '">'
+        + (kind === 'dishwasher' ? '<rect x="19" y="21" width="26" height="25" rx="3"/>' : '<circle cx="32" cy="33" r="15.5"/>')
+        + '</clipPath></defs>' + ring + '<circle class="body" cx="32" cy="32" r="25"/>';
+      var laundry = function (resting) {
+        // three pieces of laundry; resting at the bottom, or tumbling round the drum
+        if (resting) return '<g><ellipse cx="26" cy="44" rx="6" ry="3.6" fill="#f2b84b"/><ellipse cx="35.5" cy="45" rx="7" ry="3.4" fill="#e46d6d"/>'
+          + '<ellipse cx="31" cy="41.5" rx="5" ry="3" fill="#6fbf8f"/></g>';
+        return '<g class="tumble"><ellipse cx="32" cy="23" rx="5.5" ry="3.3" fill="#f2b84b" transform="rotate(18 32 23)"/>'
+          + '<ellipse cx="41.5" cy="38" rx="5.5" ry="3.2" fill="#e46d6d" transform="rotate(-50 41.5 38)"/>'
+          + '<ellipse cx="23" cy="38.5" rx="4.8" ry="3" fill="#6fbf8f" transform="rotate(60 23 38.5)"/></g>';
+      };
+      if (kind === 'dishwasher') {
+        out += '<rect x="16" y="14" width="32" height="35" rx="5" fill="none" stroke="rgba(127,127,127,.5)" stroke-width="2.4"/>'
+          + '<circle cx="21" cy="17.6" r="1" fill="currentColor" opacity=".5"/><circle cx="24.4" cy="17.6" r="1" fill="currentColor" opacity=".5"/>'
+          + '<rect x="34" y="16.8" width="9" height="1.8" rx=".9" fill="' + (st === 'off' ? 'rgba(127,127,127,.5)' : 'var(--a)') + '"/>'
+          + '<rect class="glass" x="19" y="21" width="26" height="25" rx="3"/>'
+          + '<g clip-path="url(#' + p + ')">'
+          // plates in the rack, a glass on the top shelf
+          // top shelf: two cups upside down; bottom rack: three plates seen from the side, a glass
+          + '<g fill="#e9eef5" stroke="rgba(110,120,135,.9)" stroke-width="1">'
+          + '<path d="M22.5 24.2h5.5l-.7 4.6h-4.1z"/><path d="M30.5 24.2h5.5l-.7 4.6h-4.1z"/><path d="M38.5 24.2h4l-.5 4.6h-3z" fill="#d8ecf7"/>'
+          + '<ellipse cx="25.6" cy="36" rx="1.6" ry="5.6"/><ellipse cx="30" cy="36" rx="1.6" ry="5.6" fill="#f6dfc8"/><ellipse cx="34.4" cy="36" rx="1.6" ry="5.6"/>'
+          + '<path d="M38.8 32h3.6l-.5 9h-2.6z" fill="#d8ecf7"/></g>'
+          + '<path d="M21 30.2h22M21 42.2h22" stroke="rgba(127,127,127,.7)" stroke-width="1.1"/>';
+        if (moving) {
+          out += '<g class="arm"><path d="M24 44h16" stroke="var(--a)" stroke-width="2" stroke-linecap="round"/></g>'
+            + '<circle class="drop" cx="23" cy="42" r="1"/><circle class="drop b" cx="28" cy="41" r=".9"/><circle class="drop c" cx="33" cy="42" r="1.1"/>'
+            + '<circle class="drop" cx="38" cy="41.5" r=".9" style="animation-duration:1.2s"/><circle class="drop b" cx="42" cy="42" r="1"/>';
+        } else if (st === 'finished') {
+          out += '<path class="sparkle" d="M27 24.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
+            + '<path class="sparkle b" d="M40 26l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/>'
+            + '<path class="sparkle c" d="M33.5 30l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5z"/>';
+        }
+        out += '</g><path class="shine" d="M21.5 24.5v4" opacity=".7"/>';
+      } else {
+        out += '<circle cx="21" cy="14.5" r="1" fill="currentColor" opacity=".45"/><circle cx="24.4" cy="13.2" r="1" fill="currentColor" opacity=".45"/>'
+          + '<path d="M37 12.8l5 1.8" stroke="' + (st === 'off' ? 'rgba(127,127,127,.5)' : 'var(--a)') + '" stroke-width="1.8" stroke-linecap="round"/>'
+          + '<circle class="glass" cx="32" cy="33" r="15.5"/><g clip-path="url(#' + p + ')">';
+        if (kind === 'washer' && moving) {
+          out += '<path class="water b" d="M8 36c4-2.4 8-2.4 12 0s8 2.4 12 0 8-2.4 12 0 8 2.4 12 0v16H8z"/>'
+            + '<path class="water" d="M8 38c4-2 8-2 12 0s8 2 12 0 8-2 12 0 8 2 12 0v14H8z"/>' + laundry(false)
+            + '<circle class="bubble" cx="27" cy="45" r="1.1"/><circle class="bubble b" cx="35" cy="46" r=".8"/><circle class="bubble c" cx="39" cy="44" r="1"/>';
+        } else if (kind === 'dryer' && moving) {
+          out += laundry(false)
+            + '<path class="heat" d="M26 44c-1.2-1.6 1.2-2.6 0-4.2"/><path class="heat b" d="M32 45c-1.2-1.6 1.2-2.6 0-4.2"/><path class="heat c" d="M38 44c-1.2-1.6 1.2-2.6 0-4.2"/>';
+        } else if (st === 'finished' || st === 'ready' || st === 'action' || st === 'delayed') {
+          out += laundry(true);
+          if (st === 'finished') out += '<path class="sparkle" d="M26 27l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/><path class="sparkle b" d="M38 29l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/>';
+        }
+        out += '</g><circle class="rim" cx="32" cy="33" r="17"/><path class="shine" d="M23.6 27.5a10 10 0 0 1 5-5.2"/>';
+      }
+      // badge for the state
+      var badge = '';
+      if (st === 'finished') badge = '<path d="M47.6 51l2.2 2.2 4-4.3"/>';
+      else if (st === 'paused') badge = '<path d="M49 48.6v5M53 48.6v5"/>';
+      else if (st === 'action' || st === 'error') badge = '<path d="M51 47.6v3.6"/><circle class="f" cx="51" cy="54.2" r="1.1" style="stroke:none"/>';
+      else if (st === 'delayed') badge = '<path d="M51 48v3.3l2.2 1.4"/>';
+      if (badge) out += '<g class="badge"><circle cx="51" cy="51" r="7.5"/>' + badge + '</g>';
+      return out + '</svg>';
     }
+
+    // Small line icons for the tiles and buttons
+    var ICONS = {
+      appl_program: 'M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8.5 9h7M8.5 12.5h7M8.5 16h4',
+      appl_phase: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h4.5M12 12h6M12 16.5h4.5',
+      appl_options: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+      appl_progress: 'M4 16a8 8 0 1 1 16 0M12 16l4-5',
+      appl_elapsed: 'M12 7.5V12l3 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',
+      appl_remaining: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
+      appl_done_at: 'M5 21V4h11l-2 4 2 4H5',
+      appl_starts_at: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM10.5 9v6l4.5-3z',
+      appl_door: 'M6 3h12v18H6zM14.5 12h.01',
+      appl_remote_start: 'M4.5 10a11 11 0 0 1 15 0M7.5 13.5a6.5 6.5 0 0 1 9 0M12 17.5h.01',
+      appl_child_lock: 'M6.5 11h11v9h-11zM9 11V8a3 3 0 0 1 6 0v3',
+      appl_rinse: 'M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4',
+      appl_drum_clean: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
+      appl_energy_total: 'M13 2L5 13h6l-1 9 8-11h-6z',
+      appl_power: 'M13 2L5 13h6l-1 9 8-11h-6z',
+      appl_energy_forecast: 'M13 2L5 13h6l-1 9 8-11h-6z',
+      appl_water_forecast: 'M12 3s-6 6.5-6 10.5a6 6 0 0 0 12 0C18 9.5 12 3 12 3z',
+      appl_machine_care: 'M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-2.5-.5L12 9z',
+      appl_programs_run: 'M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16',
+      info: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 11v5.5M12 7.8h.01',
+    };
+    function lineIcon(key) { return '<svg viewBox="0 0 24 24"><path d="' + (ICONS[key] || ICONS.info) + '"/></svg>'; }
+    var BUTTON_ICONS = {
+      start: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+      pause: '<path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/>',
+      stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+      on: '<path d="M12 3.5v8M6.6 7.4a7.5 7.5 0 1 0 10.8 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    };
+    BUTTON_ICONS.off = BUTTON_ICONS.on;
 
     // ---- Drawing ----
     var STATE_KEYS = { off: 'appl_off', idle: 'appl_idle', ready: 'appl_ready', delayed: 'appl_delayed', running: 'appl_running',
@@ -241,41 +377,37 @@
       var program = programOf(d, st), phase = phaseOf(d), extras = extrasOf(d);
       var progress = progressOf(d), remaining = remainingOf(d);
       var door = val(d, 'homeconnect_door_state');
-      var cls = 'card' + (d.missing || d.available === false ? ' na' : '') + (st === 'finished' ? ' done' : '') + (st === 'error' || st === 'action' ? ' alert' : '');
-      var chip = Homey.__(STATE_KEYS[st]);
-      // in the label beside the name, a short word (the full text is in the details)
-      var shortLabel = { idle: 'appl_chip_idle', ready: 'appl_chip_ready', delayed: 'appl_chip_delayed' }[st];
-      var chipText = shortLabel ? Homey.__(shortLabel) : chip;
-      if (state.open === d.id) cls += ' open';
-      var html = '<div class="' + cls + '" data-id="' + esc(d.id) + '"><div class="head"><span class="icon">' + iconSvg(kind, st) + '</span>'
-        + '<span class="name">' + esc(d.name) + '</span><span class="chip ' + st + '">' + esc(chipText) + '</span></div>';
-      var detail = [program, phase].concat(extras).filter(Boolean).join(' · ');
-
+      var cls = 'card st-' + st + (d.missing || d.available === false ? ' na' : '') + (state.open === d.id ? ' open' : '');
+      var word = Homey.__(({ idle: 'appl_chip_idle', ready: 'appl_chip_ready', delayed: 'appl_chip_delayed' })[st] || STATE_KEYS[st]);
+      var eyebrow = null, headline = esc(word), sub = [];
+      var isWord = true;
       if (st === 'running' || st === 'paused') {
-        html += '<div class="main"><div class="big">' + (remaining != null ? esc(hm(remaining)) + '<small>' + esc(remaining >= 60 ? Homey.__('appl_hours') : Homey.__('appl_min')) + '</small>' : esc(chip)) + '</div>';
-        if (remaining != null && remaining > 0) html += '<div class="side"><div class="l">' + esc(Homey.__('appl_done_at')) + '</div><div class="v">' + esc(clock(remaining)) + '</div></div>';
-        html += '</div>';
-        if (progress != null) html += '<div class="bar' + (st === 'paused' ? ' paused' : '') + '"><i style="width:' + Math.max(2, Math.min(100, progress)) + '%"></i></div>';
-        html += '<div class="info"><span class="p">' + esc(detail) + '</span>' + (progress != null ? '<span class="pc">' + Math.round(progress) + '%</span>' : '') + '</div>';
+        eyebrow = Homey.__(STATE_KEYS[st]) + (progress != null ? ' · ' + Math.round(progress) + '%' : '');
+        if (remaining != null) isWord = false;
+        if (remaining != null) headline = esc(hm(remaining)) + '<small>' + esc(remaining >= 60 ? Homey.__('appl_hours') : Homey.__('appl_min')) + '</small>';
+        if (remaining != null && remaining > 0) sub.push(esc(Homey.__('appl_done_at')) + ' <b>' + esc(clock(remaining)) + '</b>');
+        if (phase) sub.push(esc(phase)); else if (program) sub.push(esc(program));
       } else if (st === 'delayed') {
         var startIn = num(val(d, 'homeconnect_start_in_relative'));
-        html += '<div class="main"><div class="big">' + (startIn != null ? esc(duration(startIn)) : esc(chip)) + '</div>';
-        if (startIn != null) html += '<div class="side"><div class="l">' + esc(Homey.__('appl_starts_at')) + '</div><div class="v">' + esc(clock(startIn)) + '</div></div>';
-        html += '</div>';
-        if (detail) html += '<div class="quiet">' + esc(detail) + '</div>';
+        eyebrow = Homey.__('appl_chip_delayed');
+        if (startIn != null) { isWord = false; headline = esc(hm(startIn)) + '<small>' + esc(startIn >= 60 ? Homey.__('appl_hours') : Homey.__('appl_min')) + '</small>';
+          sub.push(esc(Homey.__('appl_starts_at')) + ' <b>' + esc(clock(startIn)) + '</b>'); }
+        if (program) sub.push(esc(program));
       } else if (st === 'finished') {
-        html += '<div class="main"><div class="big">' + esc(Homey.__('appl_finished')) + '</div></div>'
-          + '<div class="quiet">' + esc(door === 'Open' ? Homey.__('appl_door_open') : emptyText(kind)) + (program ? ' · ' + esc(program) : '') + '</div>';
-      } else if (st === 'action' || st === 'error') {
-        html += '<div class="quiet">' + esc([door === 'Open' ? Homey.__('appl_door_open') : null, program].filter(Boolean).join(' · ') || chip) + '</div>';
+        sub.push(esc(door === 'Open' ? Homey.__('appl_door_open') : emptyText(kind)));
+        if (program) sub.push(esc(program));
       } else {
-        var quiet = [];
-        if (st === 'ready' && program) quiet.push(program);
-        if (door === 'Open') quiet.push(Homey.__('appl_door_open'));
+        if (program && st !== 'off') sub.push(esc(program));
+        if (door === 'Open') sub.push(esc(Homey.__('appl_door_open')));
         var w = num(val(d, 'measure_power'));
-        if (w != null && w >= 1) quiet.push(Math.round(w) + ' W');
-        if (quiet.length) html += '<div class="quiet">' + esc(quiet.join(' · ')) + '</div>';
+        if (w != null && w >= 1) sub.push(Math.round(w) + ' W');
       }
+      var html = '<div class="' + cls + '" data-id="' + esc(d.id) + '"><div class="top"><div class="art">' + artSvg(kind, st, progress) + '</div><div class="txt">'
+        + '<div class="name">' + esc(d.name) + '</div>'
+        + (eyebrow ? '<div class="eyebrow"><i></i><span>' + esc(eyebrow) + '</span></div>' : '')
+        + '<div class="headline' + (isWord ? ' word' : '') + '">' + headline + '</div>'
+        + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '')
+        + '</div></div>';
       if (state.open === d.id) html += detailHtml(d, kind, st, program, phase, extras, progress, remaining);
       return html + '</div>';
     }
@@ -291,17 +423,15 @@
 
     function detailHtml(d, kind, st, program, phase, extras, progress, remaining) {
       var rows = [];
-      var add = function (label, value) { if (value != null && value !== '') rows.push([Homey.__(label), value]); };
-      add('appl_state', Homey.__(STATE_KEYS[st]));
+      var add = function (label, value) { if (value != null && value !== '') rows.push([Homey.__(label), value, label]); };
       add('appl_program', program);
       add('appl_phase', phase);
-      if (extras.length) add('appl_options', extras.join(' · '));
-      if (progress != null && (st === 'running' || st === 'paused')) add('appl_progress', Math.round(progress) + '%');
+      var opts = extras.filter(function (x) { return !(d.choices && d.choices.homeconnect_drying_target && x === titleOf(d, 'homeconnect_drying_target')); });
+      if (opts.length) add('appl_options', opts.join(' · '));
       var elapsed = num(val(d, 'homeconnect_elapsed_time'));
       if (elapsed != null && elapsed > 0) add('appl_elapsed', duration(elapsed));
-      if (remaining != null && (st === 'running' || st === 'paused')) { add('appl_remaining', duration(remaining)); add('appl_done_at', clock(remaining)); }
+      if (remaining != null && (st === 'running' || st === 'paused') && !(remaining > 0)) add('appl_remaining', duration(remaining));
       var startIn = num(val(d, 'homeconnect_start_in_relative'));
-      if (st === 'delayed' && startIn != null) add('appl_starts_at', clock(startIn));
       if (has(d, 'homeconnect_door_state')) add('appl_door', titleOf(d, 'homeconnect_door_state'));
       if (has(d, 'homeconnect_remote_start')) add('appl_remote_start', yesNo(val(d, 'homeconnect_remote_start')));
       var smart = findCap(d, /^localthings_.*(smart_?control|remote_?control)/);
@@ -323,8 +453,8 @@
       if (care != null) add('appl_machine_care', String(care));
       var count = num(val(d, 'homeconnect_program_count_started'));
       if (count != null) add('appl_programs_run', String(count));
-      var html = '<div class="detail"><div class="rows">' + rows.map(function (r) {
-        return '<span class="l">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span>';
+      var html = '<div class="detail"><div class="tiles">' + rows.map(function (r) {
+        return '<div class="tile">' + lineIcon(r[2]) + '<div class="v">' + esc(r[1]) + '</div><div class="l">' + esc(r[0]) + '</div></div>';
       }).join('') + '</div>';
       // Buttons: a Samsung cycle can be started, paused and stopped; a Home Connect appliance only switched on or off
       // (starting a program needs remote start allowed on the appliance, and is left to flows).
@@ -343,19 +473,24 @@
       Object.keys(choices).forEach(function (capId) {
         if (st === 'off' || !choices[capId].length) return;
         var current = val(d, capId);
-        html += '<div class="choice-label">' + esc(Homey.__(CHOICE_LABELS[capId] || capId)) + '</div><div class="choices">'
-          + choices[capId].map(function (o) {
+        var n = choices[capId].length;
+        html += '<div class="group-label">' + esc(Homey.__(CHOICE_LABELS[capId] || capId)) + '</div><div class="choices">'
+          + choices[capId].map(function (o, i) {
+            // a little level meter: drier to the right
+            var lvl = '<span class="lvl">';
+            for (var k = 0; k < n; k++) lvl += '<i class="' + (k <= i ? 'on' : '') + '" style="height:' + (4 + k * 8 / Math.max(1, n - 1)) + 'px"></i>';
             return '<button data-cap="' + esc(capId) + '" data-value="' + esc(o.id) + '" class="' + (o.id === current ? 'sel' : '') + '"'
-              + (busy || st === 'running' || st === 'paused' ? ' disabled' : '') + '>' + esc(o.title) + '</button>';
+              + (busy || st === 'running' || st === 'paused' ? ' disabled' : '') + '>' + lvl + '</span>' + esc(o.title) + '</button>';
           }).join('') + '</div>';
       });
       if (buttons.length) {
         html += '<div class="actions">' + buttons.map(function (b) {
-          return '<button data-act="' + b[0] + '" class="' + b[2] + '"' + (busy ? ' disabled' : '') + '>' + esc(Homey.__(b[1])) + '</button>';
+          return '<button data-act="' + b[0] + '" class="' + b[2] + '"' + (busy ? ' disabled' : '') + '><svg viewBox="0 0 24 24">'
+            + BUTTON_ICONS[b[0]] + '</svg>' + esc(Homey.__(b[1])) + '</button>';
         }).join('') + '</div>';
       }
       if (has(d, 'localthings_cycle_control') && st !== 'running' && st !== 'paused' && st !== 'off') {
-        html += '<div class="note">' + esc(Homey.__(smart && val(d, smart) === false ? 'appl_smart_off_note' : 'appl_start_note')) + '</div>';
+        html += '<div class="note">' + lineIcon('info') + '<span>' + esc(Homey.__(smart && val(d, smart) === false ? 'appl_smart_off_note' : 'appl_start_note')) + '</span></div>';
       }
       return html + '</div>';
     }
@@ -412,7 +547,9 @@
         return finish();
       }
       var cols = columns(shown.length);
-      html += '<div class="grid size-' + esc(s.size || 'M') + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
+      // Every redraw restarts CSS animations; a delay from one shared clock keeps them where they were.
+      var t = -((Date.now() / 1000) % 36000).toFixed(2) + 's';
+      html += '<div class="grid size-' + esc(s.size || 'M') + '" style="--t:' + t + ';grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
       shown.forEach(function (d) { html += cardHtml(d); });
       root.innerHTML = html + '</div>';
       finish();
