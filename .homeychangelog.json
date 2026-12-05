@@ -1,4 +1,8 @@
 {
+  "0.17.1": {
+    "en": "Boiler widget: every heating circuit as a room (e.g. radiators and floor heating), with its room temperature and setpoint, humidity, its own flow and flow setpoint, mode and status; a maintenance notice such as \"Maintenance needed\" shown at the top; a room called \"floor heating\" was missed before",
+    "nl": "Widget Verwarmingsketel: elke kring als kamer (bv. radiatoren en vloerverwarming), met kamertemperatuur en setpunt, vochtigheid, eigen aanvoer en aanvoersetpunt, modus en status; een melding zoals \"Onderhoud nodig\" bovenaan; een kamer \"vloerverwarming\" werd eerder gemist"
+  },
   "0.17.0": {
     "en": "Charger widget redesigned: the charging post alone with its cable in the holster when nothing is plugged in; with a car beside it while plugged in; energy running through the cable while charging (purple and backwards while discharging); a ring with the car's battery or the power; phases as bars; values as tiles",
     "nl": "Widget Laadpaal in het nieuwe ontwerp: alleen de laadpaal met de kabel in de houder als er niets aangesloten is; een auto ernaast met de stekker in de laadpoort als er een auto aangesloten is; energie die door de kabel stroomt tijdens het laden (paars en omgekeerd bij ontladen); een ring met de batterij van de auto of het vermogen; fasen als balken; waarden als tegels"

@@ -220,5 +220,7 @@
   "battery": "Batterij",
   "gate_bar_closed": "Dicht",
   "gate_bar_open": "Open",
-  "gate_bar_pct": "open"
+  "gate_bar_pct": "open",
+  "setpointOnly": "setpunt",
+  "humidity": "Vochtigheid"
 }
