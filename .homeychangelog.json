@@ -1,4 +1,8 @@
 {
+  "0.13.0": {
+    "en": "Boiler widget: the heating mode (Comfort, Normal, Reduced …) as a label, and the room temperatures: room thermostats chosen in the widget are listed under Rooms in the boiler card instead of getting a card of their own",
+    "nl": "Widget Verwarmingsketel: de verwarmingsmodus (Comfort, Normaal, Verlaagd …) als label, en de kamertemperaturen: kamerthermostaten die je in de widget kiest, staan onder Kamers in de ketelkaart in plaats van in een eigen kaart"
+  },
   "0.12.1": {
     "en": "Climate, covers and gates widget: option \"Always show gates large\" (the garage with the moving gate without tapping)",
     "nl": "Widget Klimaat, rolluiken en poorten: optie \"Poorten altijd groot tonen\" (de garage met de bewegende poort zonder eerst te tikken)"
