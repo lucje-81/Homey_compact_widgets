@@ -1,4 +1,8 @@
 {
+  "0.16.6": {
+    "en": "Widgets never show a scroll bar: they report their own height, and a scroll bar took width and made the text wrap again",
+    "nl": "Widgets tonen nooit een schuifbalk: ze geven hun eigen hoogte door, en een schuifbalk nam breedte in waardoor de tekst opnieuw afbrak"
+  },
   "0.16.5": {
     "en": "All widgets measure their height down to the bottom of their content, with the padding Homey gives the page, so no scroll bar appears",
     "nl": "Alle widgets meten hun hoogte tot onderaan de inhoud, met de opvulling die Homey de pagina geeft, zodat er geen schuifbalk meer verschijnt"
