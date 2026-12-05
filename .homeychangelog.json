@@ -1,4 +1,8 @@
 {
+  "0.14.0": {
+    "en": "New widget Appliances: dishwashers, washing machines and dryers (Home Connect Local, SmartThings Local) with their state, program, progress, remaining time and when they will be done",
+    "nl": "Nieuwe widget Huishoudapparaten: vaatwassers, wasmachines en droogkasten (Home Connect Local, SmartThings Local) met status, programma, voortgang, resterende tijd en wanneer ze klaar zijn"
+  },
   "0.13.0": {
     "en": "Boiler widget: the heating mode (Comfort, Normal, Reduced …) as a label, and the room temperatures: room thermostats chosen in the widget are listed under Rooms in the boiler card instead of getting a card of their own",
     "nl": "Widget Verwarmingsketel: de verwarmingsmodus (Comfort, Normaal, Verlaagd …) als label, en de kamertemperaturen: kamerthermostaten die je in de widget kiest, staan onder Kamers in de ketelkaart in plaats van in een eigen kaart"
