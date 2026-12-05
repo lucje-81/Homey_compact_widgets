@@ -97,6 +97,19 @@
         "en": "Appliances that are off or idle are left out, so the widget only shows what needs your attention.",
         "nl": "Apparaten die uit staan of niets doen, worden weggelaten: de widget toont alleen wat je aandacht vraagt."
       }
+    },
+    {
+      "id": "expandWhenOn",
+      "type": "checkbox",
+      "value": false,
+      "title": {
+        "en": "Show details while the appliance is on",
+        "nl": "Details tonen zolang het toestel aan staat"
+      },
+      "hint": {
+        "en": "A card opens by itself when its appliance is on and closes when it is off. Tapping still opens or closes it.",
+        "nl": "Een kaart klapt vanzelf open als het toestel aan staat en dicht als het uit is. Tikken klapt ze nog steeds open of dicht."
+      }
     }
   ],
   "api": {

@@ -1,4 +1,8 @@
 {
+  "0.15.3": {
+    "en": "Appliances widget: new setting to show the details while an appliance is on",
+    "nl": "Widget Huishoudapparaten: nieuwe instelling om de details te tonen zolang een toestel aan staat"
+  },
   "0.15.2": {
     "en": "Appliances widget: an appliance with its power switched off shows as Off (with a Switch on button), even when it still reports Ready",
     "nl": "Widget Huishoudapparaten: een toestel dat uit staat (display gedoofd) toont Uit met een knop Aanzetten, ook als het nog Gereed meldt"

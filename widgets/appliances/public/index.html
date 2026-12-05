@@ -139,7 +139,7 @@
     // Household appliances: dishwashers, washing machines and dryers, from Home Connect (Local) (Bosch/Siemens) and
     // SmartThings Local (Samsung), and other apps with similar capabilities. One card per appliance: what it does,
     // its program and phase, how far along it is, how long it still takes and when it will be done.
-    var state = { devices: [], settings: {}, language: null, ready: false, lastHeight: 0, clockOffset: 0, open: null, busy: {} };
+    var state = { devices: [], settings: {}, language: null, ready: false, lastHeight: 0, clockOffset: 0, open: null, manual: {}, busy: {} };
     var MIN_WIDTH = { S: 150, M: 180, L: 220 };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -375,12 +375,23 @@
       paused: 'appl_paused', action: 'appl_action', finished: 'appl_finished', error: 'appl_error', unknown: 'appl_unknown' };
     function emptyText(kind) { return Homey.__(kind === 'dishwasher' ? 'appl_empty_dish' : kind === 'dryer' ? 'appl_empty_dryer' : 'appl_empty_washer'); }
 
+    // Open cards: one at a time after a tap; with "show details while on", every appliance that is on,
+    // unless a tap said otherwise since it last switched on or off
+    function isOn(st) { return st !== 'off' && st !== 'unknown'; }
+    function isOpen(d, st) {
+      if (!state.settings.expandWhenOn) return state.open === d.id;
+      var m = state.manual[d.id];
+      if (m && m.on === isOn(st)) return m.open;
+      if (m) delete state.manual[d.id];
+      return isOn(st);
+    }
+
     function cardHtml(d) {
       var kind = kindOf(d), st = stateOf(d);
       var program = programOf(d, st), phase = phaseOf(d), extras = extrasOf(d);
       var progress = progressOf(d), remaining = remainingOf(d);
       var door = val(d, 'homeconnect_door_state');
-      var cls = 'card st-' + st + (d.missing || d.available === false ? ' na' : '') + (state.open === d.id ? ' open' : '');
+      var cls = 'card st-' + st + (d.missing || d.available === false ? ' na' : '') + (isOpen(d, st) ? ' open' : '');
       var word = Homey.__(({ idle: 'appl_chip_idle', ready: 'appl_chip_ready', delayed: 'appl_chip_delayed' })[st] || STATE_KEYS[st]);
       var eyebrow = null, headline = esc(word), sub = [];
       var isWord = true;
@@ -411,7 +422,7 @@
         + '<div class="headline' + (isWord ? ' word' : '') + '">' + headline + '</div>'
         + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '')
         + '</div></div>';
-      if (state.open === d.id) html += detailHtml(d, kind, st, program, phase, extras, progress, remaining);
+      if (isOpen(d, st)) html += detailHtml(d, kind, st, program, phase, extras, progress, remaining);
       return html + '</div>';
     }
 
@@ -526,7 +537,13 @@
       if (opt) { if (!opt.disabled && !opt.classList.contains('sel')) command(d, opt.getAttribute('data-value'), opt.getAttribute('data-cap')); return; }
       // a tap inside the open details (not on a button) leaves them open
       if (e.target.closest('.detail')) return;
-      state.open = state.open === d.id ? null : d.id;
+      var st = stateOf(d), was = isOpen(d, st);
+      if (state.settings.expandWhenOn) {
+        // a tap overrides the setting for this card, until the appliance switches on or off
+        state.manual[d.id] = { open: !was, on: isOn(st) };
+      } else {
+        state.open = was ? null : d.id;
+      }
       render();
     }
 
