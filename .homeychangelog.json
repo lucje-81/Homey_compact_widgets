@@ -1,4 +1,8 @@
 {
+  "0.15.1": {
+    "en": "Appliances widget: the on/off button follows the state shown on the card",
+    "nl": "Widget Huishoudapparaten: de aan/uit-knop volgt de toestand die de kaart toont"
+  },
   "0.15.0": {
     "en": "Appliances widget redesigned: an animated drawing of each appliance (water and laundry turning, a dryer tumbling, a dishwasher spraying) inside a progress ring, a colour per state, the time left large, details as tiles with icons",
     "nl": "Widget Huishoudapparaten in een nieuw jasje: een geanimeerde tekening van elk apparaat (draaiend water en wasgoed, tuimelende droogkast, sproeiende vaatwasser) in een voortgangsring, een kleur per toestand, de resterende tijd groot, details als tegels met iconen"
