@@ -1,4 +1,8 @@
 {
+  "0.16.2": {
+    "en": "Gate: the car in the garage is seen from the front, its headlights come on as the gate opens",
+    "nl": "Poort: de auto in de garage staat met de neus naar de poort, de koplampen gaan aan als de poort opengaat"
+  },
   "0.16.1": {
     "en": "Gates drawn as a scene: a garage with roof and driveway, a car inside under a light that comes on as the gate opens, an orange lamp that flashes while it moves, the gate as its kind (panels, ribs that swing out, slats into a box), a coloured state label and how far open it is",
     "nl": "Poorten getekend als tafereel: een garage met dak en oprit, binnen een auto onder een lamp die aangaat als de poort opengaat, een oranje lamp die knippert zolang ze beweegt, de poort volgens haar soort (panelen, ribben die naar buiten zwaaien, lamellen in een rolkast), een gekleurd statuslabel en hoe ver ze open is"
