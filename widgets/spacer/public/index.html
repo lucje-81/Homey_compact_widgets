@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    /* Space between widgets: nothing but its height, or a thin line, or a heading with a line after it */
+    html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+    body { color: var(--homey-text-color, #222); font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif); }
+    #root { display: flex; align-items: center; gap: 10px; padding: 0 4px; box-sizing: border-box; }
+    .line { flex: 1; height: 1px; background: currentColor; opacity: .22; }
+    .heading { flex: none; max-width: 70%; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function onHomeyReady(Homey) {
+      var s = Homey.getSettings() || {};
+      var height = Math.max(4, Math.min(1000, parseInt(s.height, 10) || 32));
+      var root = document.getElementById('root');
+      root.style.height = height + 'px';
+      var title = String(s.title || '').trim();
+      if (s.style === 'line') root.innerHTML = '<span class="line"></span>';
+      else if (s.style === 'heading') root.innerHTML = (title ? '<span class="heading">' + esc(title) + '</span>' : '') + '<span class="line"></span>';
+      Homey.ready({ height: height });
+    }
+  </script>
+</body>
+</html>

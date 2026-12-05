@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "compact.widgets",
-  "version": "0.17.2",
+  "version": "0.18.0",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -1135,6 +1135,144 @@
         }
       },
       "id": "appliances"
+    },
+    "spacer": {
+      "name": {
+        "en": "Space",
+        "nl": "Ruimte"
+      },
+      "transparent": true,
+      "settings": [
+        {
+          "id": "height",
+          "type": "dropdown",
+          "value": "32",
+          "title": {
+            "en": "Height",
+            "nl": "Hoogte"
+          },
+          "values": [
+            {
+              "id": "8",
+              "title": {
+                "en": "8 px"
+              }
+            },
+            {
+              "id": "16",
+              "title": {
+                "en": "16 px"
+              }
+            },
+            {
+              "id": "24",
+              "title": {
+                "en": "24 px"
+              }
+            },
+            {
+              "id": "32",
+              "title": {
+                "en": "32 px"
+              }
+            },
+            {
+              "id": "48",
+              "title": {
+                "en": "48 px"
+              }
+            },
+            {
+              "id": "64",
+              "title": {
+                "en": "64 px"
+              }
+            },
+            {
+              "id": "96",
+              "title": {
+                "en": "96 px"
+              }
+            },
+            {
+              "id": "128",
+              "title": {
+                "en": "128 px"
+              }
+            },
+            {
+              "id": "160",
+              "title": {
+                "en": "160 px"
+              }
+            },
+            {
+              "id": "200",
+              "title": {
+                "en": "200 px"
+              }
+            },
+            {
+              "id": "260",
+              "title": {
+                "en": "260 px"
+              }
+            },
+            {
+              "id": "320",
+              "title": {
+                "en": "320 px"
+              }
+            }
+          ]
+        },
+        {
+          "id": "style",
+          "type": "dropdown",
+          "value": "empty",
+          "title": {
+            "en": "Look",
+            "nl": "Uitzicht"
+          },
+          "hint": {
+            "en": "Empty: only space. Line: a thin line across the middle. Heading: the title below with a line after it.",
+            "nl": "Leeg: alleen ruimte. Lijn: een dunne lijn door het midden. Kopje: de titel hieronder met een lijn erachter."
+          },
+          "values": [
+            {
+              "id": "empty",
+              "title": {
+                "en": "Empty",
+                "nl": "Leeg"
+              }
+            },
+            {
+              "id": "line",
+              "title": {
+                "en": "Line",
+                "nl": "Lijn"
+              }
+            },
+            {
+              "id": "heading",
+              "title": {
+                "en": "Heading",
+                "nl": "Kopje"
+              }
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "value": "",
+          "title": {
+            "en": "Heading text (for Heading)",
+            "nl": "Tekst van het kopje (bij Kopje)"
+          }
+        }
+      ],
+      "id": "spacer"
     }
   }
 }

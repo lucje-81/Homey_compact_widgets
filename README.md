@@ -90,6 +90,13 @@ One card per dishwasher, washing machine or dryer:
 
 Works with [Home Connect (Local)](https://homey.app/a/codes.lucasvdh.homeconnect) (Bosch/Siemens: `homeconnect_operation_state`, `homeconnect_program`, `homeconnect_program_progress`, `homeconnect_remaining_time`, phases) and [SmartThings Local](https://homey.app/a/com.lomohome.localthings) (Samsung: `localthings_machine_state`, `localthings_cycle_active`, `localthings_progress`, `localthings_remaining_minutes`, the cycle by name). A device on a smart plug alone shows *Running* while it draws more than 5 W.
 
+## Space widget (v0.18)
+
+Empty space between widgets, to line up columns or split a dashboard into blocks.
+
+- **Height** from 8 to 320 px
+- **Look**: *Empty* (only space, transparent), *Line* (a thin line across the middle) or *Heading* (the heading text with a line after it, e.g. "Energy ────")
+
 ## How to use
 
 1. Install the app (see below).

@@ -1,4 +1,8 @@
 {
+  "0.18.0": {
+    "en": "New widget Space: empty space of the height you choose (8–320 px), optionally with a thin line or a heading with a line",
+    "nl": "Nieuwe widget Ruimte: lege ruimte van de hoogte die je kiest (8–320 px), optioneel met een dunne lijn of een kopje met lijn"
+  },
   "0.17.2": {
     "en": "Boiler widget: choose which value the day curve follows (tap the card, Trend); kept in the app for every screen",
     "nl": "Widget Verwarmingsketel: kies welke waarde de curve van vandaag volgt (tik op de kaart, Trend); bewaard in de app voor elk scherm"
