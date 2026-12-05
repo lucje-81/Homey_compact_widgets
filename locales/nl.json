@@ -203,5 +203,10 @@
   "appl_energy_forecast": "Verwacht energieverbruik",
   "appl_water_forecast": "Verwacht waterverbruik",
   "appl_machine_care": "Programma's tot machineverzorging",
-  "appl_programs_run": "Programma's gestart"
+  "appl_programs_run": "Programma's gestart",
+  "appl_drying_target": "Droogdoel",
+  "appl_rinse": "Spoelbeurten",
+  "appl_drum_clean": "Wasbeurten tot trommelreiniging",
+  "appl_energy_total": "Energie totaal",
+  "appl_smart_off_note": "Starten op afstand kan pas als Smart Control op de wasmachine aan staat."
 }

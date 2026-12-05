@@ -30,6 +30,8 @@ const APPLIANCE_CAPABILITIES = [
 ];
 // What the Appliances widget may change: power, and a Samsung cycle's start / pause / stop.
 const APPLIANCE_COMMANDS = { onoff: [true, false], localthings_cycle_control: ['start', 'pause', 'stop'] };
+// Choice lists the widget may set, when the device marks them settable (the value must be one of its own options)
+const APPLIANCE_CHOICES = ['homeconnect_drying_target'];
 const SETTABLE = [...CONTROL_CAPABILITIES.filter((c) => !READ_ONLY.includes(c)), ...ACTION_CAPABILITIES];
 const ICONS_KEY = 'icons';
 const FIELDS_KEY = 'energyFields';
@@ -491,7 +493,13 @@ class CompactWidgetsApp extends Homey.App {
         const device = await this.api.devices.getDevice({ id });
         const caps = {};
         const titles = {};
-        for (const capId of APPLIANCE_CAPABILITIES) {
+        const choices = {};
+        // the known list, plus every other Home Connect / SmartThings Local value (names differ between models)
+        const capIds = new Set(APPLIANCE_CAPABILITIES);
+        for (const capId of Object.keys(device.capabilitiesObj || {})) {
+          if (/^(homeconnect|localthings)_/.test(capId) || capId === 'meter_power') capIds.add(capId);
+        }
+        for (const capId of capIds) {
           const capability = device.capabilitiesObj && device.capabilitiesObj[capId];
           if (!capability) continue;
           const key = `${id}|${capId}`;
@@ -503,10 +511,13 @@ class CompactWidgetsApp extends Homey.App {
           if (Array.isArray(capability.values)) {
             titles[capId] = {};
             for (const v of capability.values) titles[capId][v.id] = v.title || v.id;
+            if (APPLIANCE_CHOICES.includes(capId) && capability.setable !== false) {
+              choices[capId] = capability.values.map(v => ({ id: v.id, title: v.title || v.id }));
+            }
           }
         }
         devices.push({
-          id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps, titles,
+          id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps, titles, choices,
           available: device.available !== false,
         });
       } catch (err) {
@@ -520,6 +531,14 @@ class CompactWidgetsApp extends Homey.App {
   async setControlValue({ deviceId, capability, value }) {
     const target = typeof capability === 'string' && /^target_temperature(\.[\w-]+)?$/.test(capability);
     const command = APPLIANCE_COMMANDS[capability];
+    if (APPLIANCE_CHOICES.includes(capability)) {
+      if (!deviceId || typeof value !== 'string') throw new Error('Not allowed');
+      const device = await this.api.devices.getDevice({ id: deviceId });
+      const cap = device.capabilitiesObj && device.capabilitiesObj[capability];
+      if (!cap || cap.setable === false || !Array.isArray(cap.values) || !cap.values.some(v => v.id === value)) throw new Error('Not allowed');
+      await this.api.devices.setCapabilityValue({ deviceId, capabilityId: capability, value });
+      return true;
+    }
     if (command && capability !== 'onoff') {
       if (!deviceId || !command.includes(value)) throw new Error('Not allowed');
       await this.api.devices.setCapabilityValue({ deviceId, capabilityId: capability, value });
