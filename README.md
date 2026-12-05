@@ -85,7 +85,7 @@ One card per dishwasher, washing machine or dryer:
 - While running: the remaining time, when it will be done, a progress bar, and the program with its phase and options (temperature, spin speed, drying target)
 - An icon per kind whose drum turns (washer, dryer) or that sprays (dishwasher) while it runs
 - Setting *Only show appliances that are running or finished* leaves out what is off or idle
-- Setting *Show details while the appliance is on* opens a card by itself while its appliance is on (a tap still opens or closes it)
+- Setting *Details*: after a tap, while the appliance is on (a tap still opens or closes it), or always
 - Tap a card for its details (door, remote start, child lock, expected energy and water use, programs until machine care, programs started, power) with buttons: start / pause / stop for a Samsung cycle (`localthings_cycle_control`, needs remote start enabled on the washer), on / off where the appliance has it
 
 Works with [Home Connect (Local)](https://homey.app/a/codes.lucasvdh.homeconnect) (Bosch/Siemens: `homeconnect_operation_state`, `homeconnect_program`, `homeconnect_program_progress`, `homeconnect_remaining_time`, phases) and [SmartThings Local](https://homey.app/a/com.lomohome.localthings) (Samsung: `localthings_machine_state`, `localthings_cycle_active`, `localthings_progress`, `localthings_remaining_minutes`, the cycle by name). A device on a smart plug alone shows *Running* while it draws more than 5 W.
