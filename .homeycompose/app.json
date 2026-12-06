@@ -1,6 +1,6 @@
 {
   "id": "compact.widgets",
-  "version": "0.18.2",
+  "version": "0.18.3",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [

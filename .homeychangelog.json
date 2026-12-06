@@ -1,4 +1,8 @@
 {
+  "0.18.3": {
+    "en": "Appliances, Inverter, Boiler and Charger widgets: when the web dashboard makes them taller to end columns together, the extra room goes between the cards",
+    "nl": "Widgets Huishoudapparaten, Omvormer, Verwarmingsketel en Laadpaal: als het webdashboard ze hoger maakt om kolommen samen te laten eindigen, komt de extra ruimte tussen de kaarten"
+  },
   "0.18.2": {
     "en": "Climate widget: new setting to always show the controls of gates",
     "nl": "Widget Klimaat: nieuwe instelling om de bedieningsknoppen van poorten altijd te tonen"
