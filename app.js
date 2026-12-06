@@ -67,6 +67,7 @@ class CompactWidgetsApp extends Homey.App {
     this.flushTimer = null;
     this.syncing = Promise.resolve();
     this.controlKeys = new Set(); // capabilities used by "Lights and switches" widgets
+    this.tvInputCache = {}; // deviceId -> { at, card, arg, deviceArg, items } (input choice from the TV's Flow card)
     this.gateKeys = new Set(); // end switch capabilities ("sensorId|alarm_contact") of configured gates
     this.gates = {}; // gate id -> { state, text, since, travel }
     this.lastEnd = {}; // gate id -> 'closed' | 'open': the last end position, to tell opening from closing
@@ -574,9 +575,11 @@ class CompactWidgetsApp extends Homey.App {
             values: Array.isArray(capability.values) ? capability.values.map((v) => ({ id: v.id, title: v.title || v.id })) : undefined,
           };
         }
+        const input = await this.tvInputs(device).catch(() => null);
         devices.push({
           id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps,
           available: device.available !== false,
+          inputs: input ? input.items.map((item) => ({ key: item.key, name: item.name })) : [],
         });
       } catch (err) {
         devices.push({ id, name: '?', missing: true, caps: {} });
@@ -584,6 +587,67 @@ class CompactWidgetsApp extends Homey.App {
     }
     if (added) await this.queueSync();
     return { devices, language: this.homey.i18n.getLanguage() };
+  }
+
+  /**
+   * The inputs of a TV that offers them only in a Flow card ("Set TV input", as the LG apps do): the card for this
+   * device whose one choice is an input, and the list that card's choice offers. Kept for a few minutes.
+   */
+  async tvInputs(device, fresh = false) {
+    const cached = this.tvInputCache[device.id];
+    if (!fresh && cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.items.length ? cached : null;
+    const entry = { at: Date.now(), items: [] };
+    this.tvInputCache[device.id] = entry;
+    const cards = Object.values(await this.api.flow.getFlowCardActions() || {});
+    const driverId = String(device.driverId || device.driverUri || '');
+    const card = cards.find((c) => {
+      const id = String(c.id || '');
+      const own = c.ownerUri === `homey:device:${device.id}` || id.startsWith(`homey:device:${device.id}:`);
+      const deviceArg = (c.args || []).find((a) => a.type === 'device');
+      // an app's card with a device choice: for this device when it is from the device's app and its driver
+      const drivers = deviceArg && (String(deviceArg.filter || '').match(/driver_id=([^&]+)/) || [])[1];
+      const forDriver = !!drivers && !!c.ownerUri && driverId.startsWith(`${c.ownerUri}:`)
+        && drivers.split('|').some((d) => driverId === `${c.ownerUri}:${d}`);
+      if (!own && !forDriver) return false;
+      const choices = (c.args || []).filter((a) => a.type !== 'device');
+      if (choices.length !== 1 || choices[0].type !== 'autocomplete') return false;
+      const last = id.split(':').pop();
+      return /input|source/i.test(last) || /input|ingang|source|bron/i.test(`${c.title || ''} ${choices[0].name}`);
+    });
+    if (!card) return null;
+    entry.card = card.id;
+    entry.arg = card.args.find((a) => a.type !== 'device').name;
+    const deviceArg = card.args.find((a) => a.type === 'device');
+    entry.deviceArg = deviceArg ? deviceArg.name : null;
+    const args = entry.deviceArg ? { [entry.deviceArg]: { id: device.id, name: device.name } } : {};
+    const list = await this.api.flow.getFlowCardAutocomplete({
+      id: card.id, type: 'flowcardaction', name: entry.arg, query: '', args,
+    });
+    entry.items = (Array.isArray(list) ? list : []).slice(0, 24).map((item, i) => ({
+      key: String(item.id != null ? item.id : item.name != null ? item.name : i).slice(0, 100),
+      name: String(item.name != null ? item.name : item.id).slice(0, 60),
+      item,
+    }));
+    return entry.items.length ? entry : null;
+  }
+
+  /** Switches a TV to one of the inputs its Flow card offers (see tvInputs). */
+  async setTvInput({ deviceId, input }) {
+    if (!deviceId || typeof input !== 'string' || input.length > 100) throw new Error('Not allowed');
+    const device = await this.api.devices.getDevice({ id: deviceId });
+    const kind = device.virtualClass || device.class;
+    if (!MEDIA_CLASSES.includes(kind) && !MEDIA_CLASSES.includes(device.class)) throw new Error('Not allowed');
+    let entry = await this.tvInputs(device);
+    let choice = entry && entry.items.find((i) => i.key === input);
+    if (!choice) {
+      entry = await this.tvInputs(device, true);
+      choice = entry && entry.items.find((i) => i.key === input);
+    }
+    if (!choice) throw new Error('Not allowed');
+    const args = { [entry.arg]: choice.item };
+    if (entry.deviceArg) args[entry.deviceArg] = { id: device.id, name: device.name };
+    await this.api.flow.runFlowCardAction({ id: entry.card, args });
+    return true;
   }
 
   /** Sets what a media device offers as settable, checked against its own capability (type, range, options). */

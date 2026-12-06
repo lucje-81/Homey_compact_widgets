@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "compact.widgets",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -1364,6 +1364,10 @@
         "getState": {
           "method": "GET",
           "path": "/state"
+        },
+        "setInput": {
+          "method": "POST",
+          "path": "/input"
         },
         "setValue": {
           "method": "POST",

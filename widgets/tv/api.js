@@ -5,6 +5,9 @@ module.exports = {
     const ids = String(query.ids || '').split(',').filter(Boolean).slice(0, 20);
     return homey.app.getTvState(ids);
   },
+  async setInput({ homey, body }) {
+    return homey.app.setTvInput(body || {});
+  },
   async setValue({ homey, body }) {
     return homey.app.setTvValue(body || {});
   },
