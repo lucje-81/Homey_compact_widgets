@@ -166,5 +166,9 @@
   "0.20.1": {
     "en": "TV: the inputs also show when the TV is off (the last list it gave is kept)",
     "nl": "TV: de ingangen verschijnen ook als de tv uit staat (de laatst opgehaalde lijst wordt onthouden)"
+  },
+  "0.20.2": {
+    "en": "TV: the input row always keeps its place, so the widget does not change height",
+    "nl": "TV: de rij met ingangen houdt altijd haar plaats, zodat de widget niet van hoogte verandert"
   }
 }
