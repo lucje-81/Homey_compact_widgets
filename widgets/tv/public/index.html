@@ -88,7 +88,9 @@
     .btn.wide { flex: 1; }
     .btn.power.on { background: var(--a); color: #fff; box-shadow: 0 3px 10px -3px var(--a); }
     .btn.sel { background: #e0861d; color: #fff; }
-    .btn[disabled] { opacity: .45; }
+    .btn[disabled], .chip[disabled] { opacity: .35; cursor: default; }
+    .vol.is-off { opacity: .45; }
+    .vol input[disabled] { cursor: default; }
     .vol { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 3px; border-radius: 20px; background: rgba(127,127,127,.1); }
     .vol .btn { background: transparent; height: 34px; min-width: 34px; padding: 0 6px; }
     .vol input { flex: 1 1 0; width: 0; min-width: 0; accent-color: var(--a); height: 24px; }
@@ -234,6 +236,9 @@
       var headline = !on ? Homey.__('tv_off') : (track ? track : source || Homey.__('tv_on'));
       var sub = on && (artist || (track && source)) ? [artist, track ? source : ''].filter(Boolean).join(' · ') : '';
       var busy = !!state.busy[d.id];
+      // the controls stay while the TV is off (dimmed), so the card keeps its height; or only while on (setting)
+      var full = on || state.settings.controls !== 'whenOn';
+      var off = on ? '' : ' disabled';
       var html = '<div class="card st-' + st + (on ? ' live' : '') + (d.available === false ? ' na' : '') + '" data-id="' + esc(d.id) + '">'
         + '<div class="top"><div class="art">' + tvArt(st, volume, muted, playing) + '</div><div class="txt"><div class="name">' + esc(d.name) + '</div>'
         + '<div class="eyebrow"><i></i><span>' + esc(eyebrow) + '</span></div>'
@@ -241,38 +246,38 @@
       html += '<div class="ctl">';
       // power, and the volume
       var row = '';
-      if (can(d, 'onoff')) row += '<button class="btn power' + (on ? ' on' : '') + '" data-do="power"' + (busy ? ' disabled' : '') + ' aria-label="' + esc(Homey.__(on ? 'tv_turn_off' : 'tv_turn_on')) + '">' + ICON.power + (on ? '' : esc(Homey.__('tv_turn_on'))) + '</button>';
-      if (on) {
-        if (can(d, 'volume_mute')) row += '<button class="btn' + (muted ? ' sel' : '') + '" data-do="mute" aria-label="' + esc(Homey.__('tv_mute')) + '">' + ICON.mute + '</button>';
+      if (can(d, 'onoff')) row += '<button class="btn power' + (on ? ' on' : '') + '" data-do="power"' + (busy ? ' disabled' : '') + ' aria-label="' + esc(Homey.__(on ? 'tv_turn_off' : 'tv_turn_on')) + '">' + ICON.power + (on || full ? '' : esc(Homey.__('tv_turn_on'))) + '</button>';
+      if (full) {
+        if (can(d, 'volume_mute')) row += '<button class="btn' + (muted ? ' sel' : '') + '" data-do="mute"' + off + ' aria-label="' + esc(Homey.__('tv_mute')) + '">' + ICON.mute + '</button>';
         if (can(d, 'volume_set')) {
           // − slider + as one piece, with the level
-          row += '<span class="vol"><button class="btn" data-do="voldown" aria-label="' + esc(Homey.__('tv_volume_down')) + '">' + ICON.minus + '</button>'
-            + '<input type="range" min="0" max="100" step="1" value="' + Math.round((volume || 0) * 100) + '" data-vol="' + esc(d.id) + '" aria-label="' + esc(Homey.__('tv_volume')) + '">'
+          row += '<span class="vol' + (on ? '' : ' is-off') + '"><button class="btn" data-do="voldown"' + off + ' aria-label="' + esc(Homey.__('tv_volume_down')) + '">' + ICON.minus + '</button>'
+            + '<input type="range" min="0" max="100" step="1" value="' + Math.round((volume || 0) * 100) + '" data-vol="' + esc(d.id) + '"' + off + ' aria-label="' + esc(Homey.__('tv_volume')) + '">'
             + '<span class="v">' + Math.round((volume || 0) * 100) + '</span>'
-            + '<button class="btn" data-do="volup" aria-label="' + esc(Homey.__('tv_volume_up')) + '">' + ICON.plus + '</button></span>';
+            + '<button class="btn" data-do="volup"' + off + ' aria-label="' + esc(Homey.__('tv_volume_up')) + '">' + ICON.plus + '</button></span>';
         } else if (can(d, 'volume_up') || can(d, 'volume_down')) {
-          row += '<span class="group" style="flex:1;justify-content:center"><button class="btn" data-do="voldown">' + ICON.minus + '</button><span class="lbl">' + esc(Homey.__('tv_volume')) + '</span><button class="btn" data-do="volup">' + ICON.plus + '</button></span>';
+          row += '<span class="group" style="flex:1;justify-content:center"><button class="btn" data-do="voldown"' + off + '>' + ICON.minus + '</button><span class="lbl">' + esc(Homey.__('tv_volume')) + '</span><button class="btn" data-do="volup"' + off + '>' + ICON.plus + '</button></span>';
         }
       }
-      if (!on && can(d, 'onoff')) row = row.replace('class="btn power', 'class="btn wide power');
+      if (!full && can(d, 'onoff')) row = row.replace('class="btn power', 'class="btn wide power');
       html += '<div class="row">' + row + '</div>';
-      if (on) {
+      if (full) {
         // channel and media, side by side
         var row2 = '';
         if (can(d, 'channel_up') || can(d, 'channel_down')) {
-          row2 += '<span class="group"><button class="btn" data-do="chdown" aria-label="' + esc(Homey.__('tv_channel_down')) + '">' + ICON.down + '</button><span class="lbl">' + esc(Homey.__('tv_channel')) + '</span>'
-            + '<button class="btn" data-do="chup" aria-label="' + esc(Homey.__('tv_channel_up')) + '">' + ICON.up + '</button></span>';
+          row2 += '<span class="group"><button class="btn" data-do="chdown"' + off + ' aria-label="' + esc(Homey.__('tv_channel_down')) + '">' + ICON.down + '</button><span class="lbl">' + esc(Homey.__('tv_channel')) + '</span>'
+            + '<button class="btn" data-do="chup"' + off + ' aria-label="' + esc(Homey.__('tv_channel_up')) + '">' + ICON.up + '</button></span>';
         }
         if (can(d, 'speaker_playing') || can(d, 'speaker_next') || can(d, 'speaker_prev')) {
-          row2 += '<span class="group" style="margin-left:auto">' + (can(d, 'speaker_prev') ? '<button class="btn" data-do="prev">' + ICON.prev + '</button>' : '')
-            + (can(d, 'speaker_playing') ? '<button class="btn" data-do="play">' + (playing ? ICON.pause : ICON.play) + '</button>' : '')
-            + (can(d, 'speaker_next') ? '<button class="btn" data-do="next">' + ICON.next + '</button>' : '') + '</span>';
+          row2 += '<span class="group" style="margin-left:auto">' + (can(d, 'speaker_prev') ? '<button class="btn" data-do="prev"' + off + '>' + ICON.prev + '</button>' : '')
+            + (can(d, 'speaker_playing') ? '<button class="btn" data-do="play"' + off + '>' + (playing ? ICON.pause : ICON.play) + '</button>' : '')
+            + (can(d, 'speaker_next') ? '<button class="btn" data-do="next"' + off + '>' + ICON.next + '</button>' : '') + '</span>';
         }
         if (row2) html += '<div class="row">' + row2 + '</div>';
         choices.forEach(function (id) {
           var c = cap(d, id);
           html += '<div class="chip-label">' + esc(c.title) + '</div><div class="chips">' + c.values.map(function (v) {
-            return '<button class="chip' + (v.id === c.value ? ' sel' : '') + '" data-choice="' + esc(id) + '" data-value="' + esc(v.id) + '">' + esc(v.title) + '</button>';
+            return '<button class="chip' + (v.id === c.value ? ' sel' : '') + '" data-choice="' + esc(id) + '" data-value="' + esc(v.id) + '"' + off + '>' + esc(v.title) + '</button>';
           }).join('') + '</div>';
         });
       }
@@ -351,7 +356,7 @@
       if (!card) return;
       var d = dev(card.getAttribute('data-id'));
       var chip = e.target.closest('[data-choice]');
-      if (chip) return send(d, chip.getAttribute('data-choice'), chip.getAttribute('data-value'), true);
+      if (chip) return chip.disabled ? null : send(d, chip.getAttribute('data-choice'), chip.getAttribute('data-value'), true);
       var b = e.target.closest('[data-do]');
       if (!b || b.disabled) return;
       switch (b.getAttribute('data-do')) {

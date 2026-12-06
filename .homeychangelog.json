@@ -1,4 +1,8 @@
 {
+  "0.19.1": {
+    "en": "TV widget: the controls stay while the TV is off (dimmed), so the card keeps its height; setting Controls to show them only while it is on",
+    "nl": "Widget TV: de bediening blijft staan als de tv uit is (gedimd), zodat de kaart even hoog blijft; instelling Bediening om ze alleen te tonen als de tv aan staat"
+  },
   "0.19.0": {
     "en": "New widget TV: a card per TV with its screen on or off, the volume as a ring; power, mute, volume slider and buttons, channel up and down, play/pause/next and the input or app to choose, as far as the TV offers them",
     "nl": "Nieuwe widget TV: een kaart per tv met het scherm aan of uit en het volume als ring; aan/uit, dempen, volumeschuif en -knoppen, kanaal omhoog en omlaag, afspelen/pauze/volgende en de ingang of app om te kiezen, voor zover de tv die heeft"
