@@ -410,7 +410,7 @@
     }
 
     function onValues(batch) {
-      var dirty = false;
+      var dirty = false, later = false;
       Object.keys(batch).forEach(function (k) {
         var i = k.indexOf('|');
         var d = dev(k.slice(0, i));
@@ -418,10 +418,13 @@
         if (!c) return;
         c.value = batch[k];
         if (k.slice(i + 1) === 'onoff' && batch[k] === false) delete state.input[d.id];
+        // turned on without inputs yet: a TV that was off could not give its list, ask again when it has woken up
+        if (k.slice(i + 1) === 'onoff' && batch[k] === true && !(d.inputs || []).length) later = true;
         dirty = true;
       });
       // not while the slider is held: the redraw would take it away from the finger
       if (dirty && !state.sliding) render();
+      if (later) { setTimeout(load, 6000); setTimeout(load, 20000); }
     }
 
     function load() {
