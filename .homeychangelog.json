@@ -170,5 +170,9 @@
   "0.20.2": {
     "en": "TV: the input row always keeps its place, so the widget does not change height",
     "nl": "TV: de rij met ingangen houdt altijd haar plaats, zodat de widget niet van hoogte verandert"
+  },
+  "0.21.0": {
+    "en": "TV: start apps (Netflix, YouTube …) from the widget; choose which apps in the settings",
+    "nl": "TV: start apps (Netflix, YouTube …) vanuit de widget; kies in de instellingen welke apps"
   }
 }

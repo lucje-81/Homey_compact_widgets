@@ -211,6 +211,21 @@
       if (val(d, 'onoff') === false) return 'off';
       return val(d, 'volume_mute') === true ? 'muted' : 'on';
     }
+    // the apps shown: the names in the setting (in that order), else the well-known ones the TV has
+    var DEFAULT_APPS = ['Netflix', 'YouTube', 'Prime Video', 'Disney+', 'VRT MAX', 'VTM GO', 'Streamz', 'GoPlay', 'Spotify', 'Apple TV'];
+    function norm(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9+]/g, ''); }
+    function appsOf(d) {
+      var list = d.apps || [], out = [];
+      var wanted = String(state.settings.apps || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+      var own = wanted.length > 0;
+      (own ? wanted : DEFAULT_APPS).forEach(function (name) {
+        var n = norm(name);
+        var hit = list.find(function (a) { return norm(a.name) === n; }) || list.find(function (a) { return n && norm(a.name).indexOf(n) === 0; });
+        if (hit && out.indexOf(hit) < 0) out.push(hit);
+      });
+      // short names: "Spotify - Music and Podcasts" becomes "Spotify"
+      return out.slice(0, own ? 12 : 4).map(function (a) { return { key: a.key, name: String(a.name).split(/ [-–:|] /)[0], full: a.name }; });
+    }
     // choice lists the TV offers to set (input, app, sound mode …), besides the known controls
     function choiceCaps(d) {
       return Object.keys(d.caps).filter(function (id) {
@@ -233,8 +248,14 @@
       var choices = choiceCaps(d);
       // inputs from the TV's Flow card (LG): not when the TV already offers its input as a choice list
       var inputs = (d.inputs || []).length && !choices.some(function (id) { return /input|source/i.test(id); }) ? d.inputs : [];
-      var picked = on && inputs.find(function (i) { return i.key === state.input[d.id]; });
+      var apps = appsOf(d);
+      var picked = on && (inputs.find(function (i) { return 'input|' + i.key === state.input[d.id]; })
+        || apps.find(function (a) { return 'app|' + a.key === state.input[d.id]; }));
+      // picked is an input or an app; for an input, no app lights
+
       var source = choices.length ? titleOf(cap(d, choices[0])) : picked ? picked.name : '';
+      // what the TV says it shows (an app's name), to light that app
+      var showing = on ? norm(val(d, 'speaker_track') || source) : '';
       var track = val(d, 'speaker_track'), artist = val(d, 'speaker_artist');
       var eyebrow = !on ? Homey.__('tv_off') : muted ? Homey.__('tv_muted') : Homey.__('tv_on') + (volume != null ? ' · ' + Homey.__('tv_volume') + ' ' + Math.round(volume * 100) : '');
       var headline = !on ? Homey.__('tv_off') : (track ? track : source || Homey.__('tv_on'));
@@ -281,8 +302,15 @@
         // the input row is always there, so the card keeps its height before the list has come (a TV that was off)
         if (!choices.some(function (id) { return /input|source/i.test(id); })) {
           html += '<div class="chip-label">' + esc(Homey.__('tv_input')) + '</div><div class="chips">' + (inputs.length ? inputs.map(function (i) {
-            return '<button class="chip' + (picked && picked.key === i.key ? ' sel' : '') + '" data-input="' + esc(i.key) + '"' + off + '>' + esc(i.name) + '</button>';
+            return '<button class="chip' + (picked && !picked.full && picked.key === i.key ? ' sel' : '') + '" data-input="' + esc(i.key) + '"' + off + '>' + esc(i.name) + '</button>';
           }).join('') : '<span class="chip wait">' + esc(Homey.__('tv_input_wait')) + '</span>') + '</div>';
+        }
+        // apps (Netflix, YouTube …) from the TV's "Launch application" card: the chosen few, so the height stays
+        if ((d.apps || []).length || !(d.inputs || []).length) {
+          html += '<div class="chip-label">' + esc(Homey.__('tv_apps')) + '</div><div class="chips">' + (apps.length ? apps.map(function (a) {
+            var lit = picked ? picked.key === a.key && picked.full : showing && (norm(a.name) === showing || norm(a.full) === showing);
+            return '<button class="chip' + (lit ? ' sel' : '') + '" data-app="' + esc(a.key) + '"' + off + '>' + esc(a.name) + '</button>';
+          }).join('') : '<span class="chip wait">' + esc(Homey.__((d.apps || []).length ? 'tv_apps_none' : 'tv_input_wait')) + '</span>') + '</div>';
         }
         choices.forEach(function (id) {
           var c = cap(d, id);
@@ -353,10 +381,10 @@
         });
     }
     // an input via the TV's Flow card: lit at once, unlit again when the TV refuses
-    function pickInput(d, key) {
+    function pickInput(d, kind, key) {
       var before = state.input[d.id];
-      state.input[d.id] = key; render();
-      return Homey.api('POST', '/input', { deviceId: d.id, input: key }).catch(function (err) {
+      state.input[d.id] = kind + '|' + key; render();
+      return Homey.api('POST', '/input', { deviceId: d.id, input: key, kind: kind }).catch(function (err) {
         state.input[d.id] = before; render();
         console.error(err);
       });
@@ -375,7 +403,9 @@
       if (!card) return;
       var d = dev(card.getAttribute('data-id'));
       var input = e.target.closest('[data-input]');
-      if (input) return input.disabled ? null : pickInput(d, input.getAttribute('data-input'));
+      if (input) return input.disabled ? null : pickInput(d, 'input', input.getAttribute('data-input'));
+      var app = e.target.closest('[data-app]');
+      if (app) return app.disabled ? null : pickInput(d, 'app', app.getAttribute('data-app'));
       var chip = e.target.closest('[data-choice]');
       if (chip) return chip.disabled ? null : send(d, chip.getAttribute('data-choice'), chip.getAttribute('data-value'), true);
       var b = e.target.closest('[data-do]');

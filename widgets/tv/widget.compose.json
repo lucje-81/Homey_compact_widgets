@@ -95,6 +95,15 @@
           }
         }
       ]
+    },
+    {
+      "id": "apps",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Apps (names, separated by commas; empty: the well-known ones)",
+        "nl": "Apps (namen, gescheiden door komma's; leeg: de bekende)"
+      }
     }
   ]
 }
