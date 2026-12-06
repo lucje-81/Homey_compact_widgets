@@ -550,7 +550,7 @@ class CompactWidgetsApp extends Homey.App {
    * TVs (and other media devices) for the TV widget: every capability with its value, whether it can be set, its range
    * and its options, so the widget can offer what the device offers (power, volume, mute, channel, media, input).
    */
-  async getTvState(ids, retry = false) {
+  async getTvState(ids, retry = false, kinds = ['input', 'app'], art = false) {
     const devices = [];
     let added = false;
     for (const id of ids) {
@@ -577,13 +577,16 @@ class CompactWidgetsApp extends Homey.App {
           };
         }
         // retry: the widget asks again for a TV that is on but had no list yet (it was off): past an empty answer
-        const input = await this.tvInputs(device, retry ? 'empty' : false).catch(() => null);
-        const apps = await this.tvInputs(device, retry ? 'empty' : false, 'app').catch(() => null);
+        const lists = {};
+        for (const kind of kinds) {
+          const entry = await this.tvInputs(device, retry ? 'empty' : false, kind).catch(() => null);
+          lists[kind] = entry ? entry.items.map((item) => ({ key: item.key, name: item.name })) : [];
+        }
         devices.push({
           id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps,
           available: device.available !== false,
-          inputs: input ? input.items.map((item) => ({ key: item.key, name: item.name })) : [],
-          apps: apps ? apps.items.map((item) => ({ key: item.key, name: item.name })) : [],
+          inputs: lists.input || [], apps: lists.app || [], favorites: lists.favorite || [], playlists: lists.playlist || [],
+          art: art ? this.albumArtKey(device) : undefined,
         });
       } catch (err) {
         devices.push({ id, name: '?', missing: true, caps: {} });
@@ -599,7 +602,7 @@ class CompactWidgetsApp extends Homey.App {
    * for that list, so the last list it gave is kept (also over restarts) and asked again a little later.
    */
   async tvInputs(device, fresh = false, kind = 'input') {
-    const key = kind === 'app' ? `${device.id}|app` : device.id;
+    const key = kind === 'input' ? device.id : `${device.id}|${kind}`;
     const cached = this.tvInputCache[key];
     const live = cached && cached.items.length && !cached.stale;
     let wait = live ? 10 * 60 * 1000 : 30 * 1000;
@@ -644,7 +647,10 @@ class CompactWidgetsApp extends Homey.App {
       const last = id.split(':').pop();
       const text = `${c.title || ''} ${choices[0].name}`;
       const input = /input|source/i.test(last) || /input|ingang|source|bron/i.test(text);
+      const favorite = /favou?rite/i.test(last) || /favou?rite|favoriet/i.test(text);
       if (kind === 'app') return !input && (/app|launch/i.test(last) || /app|applicati/i.test(text));
+      if (kind === 'favorite') return favorite;
+      if (kind === 'playlist') return !favorite && (/playlist/i.test(last) || /playlist|afspeellijst/i.test(text));
       return input;
     });
     if (!card) return null;
@@ -668,9 +674,50 @@ class CompactWidgetsApp extends Homey.App {
     return entry;
   }
 
+  /** Speakers for the Music widget: as the TV widget, with Sonos favourites and playlists, and the album cover. */
+  async getMusicState(ids, retry = false) {
+    return this.getTvState(ids, retry, ['favorite', 'playlist'], true);
+  }
+
+  // The album cover a speaker app gives its device (Homey keeps it as one of the device's images)
+  albumArtImage(device) {
+    const images = Array.isArray(device.images) ? device.images : Object.values(device.images || {});
+    const pick = images.find((i) => /album|art|cover/i.test(String(i && i.id))) || images.find((i) => i && (i.imageObj || i.url));
+    const obj = pick && (pick.imageObj || pick);
+    return obj && obj.url ? obj : null;
+  }
+
+  albumArtKey(device) {
+    const obj = this.albumArtImage(device);
+    return obj ? String(obj.lastUpdated || obj.id || obj.url).slice(0, 80) : null;
+  }
+
+  /** The album cover as a data address, fetched by the app (the image needs Homey's sign-in), kept per cover. */
+  async getAlbumArt(deviceId) {
+    if (!deviceId || typeof deviceId !== 'string') throw new Error('Not allowed');
+    const device = await this.api.devices.getDevice({ id: deviceId });
+    const cls = device.virtualClass || device.class;
+    if (!MEDIA_CLASSES.includes(cls) && !MEDIA_CLASSES.includes(device.class)) throw new Error('Not allowed');
+    const obj = this.albumArtImage(device);
+    if (!obj) return { art: null };
+    const key = this.albumArtKey(device);
+    this.artCache = this.artCache || {};
+    const cached = this.artCache[deviceId];
+    if (cached && cached.key === key) return { art: cached.data, key };
+    const url = /^https?:/.test(obj.url) ? obj.url : `${await this.api.baseUrl}${obj.url}`;
+    const response = await fetch(url, { headers: this.api.__token ? { Authorization: `Bearer ${this.api.__token}` } : {} });
+    if (!response.ok) throw new Error(`Image ${response.status}`);
+    const type = (response.headers.get('content-type') || 'image/jpeg').split(';')[0];
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!/^image\//.test(type) || bytes.length > 1500000) return { art: null };
+    const data = `data:${type};base64,${bytes.toString('base64')}`;
+    this.artCache[deviceId] = { key, data };
+    return { art: data, key };
+  }
+
   /** Switches a TV to one of the inputs its Flow card offers (see tvInputs). */
   async setTvInput({ deviceId, input, kind: which }) {
-    const kind = which === 'app' ? 'app' : 'input';
+    const kind = ['app', 'favorite', 'playlist'].includes(which) ? which : 'input';
     if (!deviceId || typeof input !== 'string' || input.length > 100) throw new Error('Not allowed');
     const device = await this.api.devices.getDevice({ id: deviceId });
     const cls = device.virtualClass || device.class;

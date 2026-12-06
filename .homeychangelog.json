@@ -178,5 +178,9 @@
   "0.21.1": {
     "en": "TV: inputs and apps appear by themselves once the TV is on (no page reload needed)",
     "nl": "TV: ingangen en apps verschijnen vanzelf zodra de tv aan staat (pagina herladen niet meer nodig)"
+  },
+  "0.22.0": {
+    "en": "New Music widget for speakers (Sonos): album cover, controls, volume, favourites and playlists",
+    "nl": "Nieuwe widget Muziek voor luidsprekers (Sonos): albumhoes, bediening, volume, favorieten en playlists"
   }
 }

@@ -1,0 +1,125 @@
+{
+  "name": {
+    "en": "Music",
+    "nl": "Muziek"
+  },
+  "devices": {
+    "type": "global",
+    "singular": false
+  },
+  "api": {
+    "getState": {
+      "method": "GET",
+      "path": "/state"
+    },
+    "getArt": {
+      "method": "GET",
+      "path": "/art"
+    },
+    "pick": {
+      "method": "POST",
+      "path": "/input"
+    },
+    "setValue": {
+      "method": "POST",
+      "path": "/set"
+    }
+  },
+  "settings": [
+    {
+      "id": "title",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Title (optional)",
+        "nl": "Titel (optioneel)"
+      }
+    },
+    {
+      "id": "columns",
+      "type": "dropdown",
+      "value": "auto",
+      "title": {
+        "en": "Speakers per row",
+        "nl": "Luidsprekers per rij"
+      },
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "Automatic",
+            "nl": "Automatisch"
+          }
+        },
+        {
+          "id": "1",
+          "title": {
+            "en": "1"
+          }
+        },
+        {
+          "id": "2",
+          "title": {
+            "en": "2"
+          }
+        },
+        {
+          "id": "3",
+          "title": {
+            "en": "3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "favorites",
+      "type": "dropdown",
+      "value": "show",
+      "title": {
+        "en": "Favourites (Sonos)",
+        "nl": "Favorieten (Sonos)"
+      },
+      "values": [
+        {
+          "id": "show",
+          "title": {
+            "en": "Show",
+            "nl": "Tonen"
+          }
+        },
+        {
+          "id": "hide",
+          "title": {
+            "en": "Hide",
+            "nl": "Verbergen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "playlists",
+      "type": "dropdown",
+      "value": "show",
+      "title": {
+        "en": "Playlists (Sonos)",
+        "nl": "Playlists (Sonos)"
+      },
+      "values": [
+        {
+          "id": "show",
+          "title": {
+            "en": "Show",
+            "nl": "Tonen"
+          }
+        },
+        {
+          "id": "hide",
+          "title": {
+            "en": "Hide",
+            "nl": "Verbergen"
+          }
+        }
+      ]
+    }
+  ]
+}

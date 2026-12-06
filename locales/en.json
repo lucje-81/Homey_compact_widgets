@@ -240,5 +240,20 @@
   "tv_input_wait": "Inputs appear once the TV is on",
   "tv_apps": "Apps",
   "tv_apps_none": "None of those apps found on this TV",
-  "tv_choose": "Choose your TVs in the widget settings."
+  "tv_choose": "Choose your TVs in the widget settings.",
+  "music_choose": "Choose your speakers in the widget settings.",
+  "music_playing": "Playing",
+  "music_paused": "Paused",
+  "music_idle": "Idle",
+  "music_nothing": "Nothing playing",
+  "music_play": "Play",
+  "music_pause": "Pause",
+  "music_next": "Next",
+  "music_prev": "Previous",
+  "music_shuffle": "Shuffle",
+  "music_repeat": "Repeat",
+  "music_favorites": "Favourites",
+  "music_playlists": "Playlists",
+  "music_wait": "Loading…",
+  "music_none": "None found"
 }
