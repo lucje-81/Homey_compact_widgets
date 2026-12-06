@@ -62,6 +62,35 @@
           }
         }
       ]
+    },
+    {
+      "id": "controls",
+      "type": "dropdown",
+      "value": "always",
+      "title": {
+        "en": "Controls",
+        "nl": "Bediening"
+      },
+      "hint": {
+        "en": "Always: the controls stay (dimmed while the TV is off), so the card keeps its height. Only while on: a small card while the TV is off.",
+        "nl": "Altijd: de bediening blijft staan (gedimd als de tv uit staat), zodat de kaart even hoog blijft. Alleen als de tv aan staat: een kleine kaart zolang de tv uit is."
+      },
+      "values": [
+        {
+          "id": "always",
+          "title": {
+            "en": "Always",
+            "nl": "Altijd"
+          }
+        },
+        {
+          "id": "whenOn",
+          "title": {
+            "en": "Only while the TV is on",
+            "nl": "Alleen als de tv aan staat"
+          }
+        }
+      ]
     }
   ]
 }
