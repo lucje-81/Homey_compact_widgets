@@ -615,11 +615,23 @@
         + px(document.documentElement, 'paddingBottom') + px(document.documentElement, 'borderBottomWidth');
       return Math.ceil(Math.max(bottom + extra, document.body.scrollHeight));
     }
+    // When the dashboard makes this widget taller than its content (columns that end together), the extra room goes
+    // between the cards, not under the last one. Measured without it, so the height reported stays the content's own.
+    function spread(grid, natural) {
+      if (!grid) return;
+      var rows = getComputedStyle(grid).gridTemplateRows.split(' ').filter(Boolean).length;
+      var free = window.innerHeight - natural;
+      if (rows > 1 && free > 2) grid.style.rowGap = ((parseFloat(getComputedStyle(grid).rowGap) || 8) + free / (rows - 1)).toFixed(1) + 'px';
+    }
     function finish() {
+      var grid = document.querySelector('#root > .grid');
+      if (grid) grid.style.rowGap = '';
       var height = pageHeight();
       if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
       else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
+      spread(grid, height);
     }
+    addEventListener('resize', function () { if (state.ready) finish(); });
     // A font that loads late, or text that wraps differently, changes the height after a redraw: report it again
     if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (state.ready) finish(); }); ro.observe(document.getElementById('root')); ro.observe(document.body); }
 
