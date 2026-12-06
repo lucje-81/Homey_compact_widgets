@@ -174,5 +174,9 @@
   "0.21.0": {
     "en": "TV: start apps (Netflix, YouTube …) from the widget; choose which apps in the settings",
     "nl": "TV: start apps (Netflix, YouTube …) vanuit de widget; kies in de instellingen welke apps"
+  },
+  "0.21.1": {
+    "en": "TV: inputs and apps appear by themselves once the TV is on (no page reload needed)",
+    "nl": "TV: ingangen en apps verschijnen vanzelf zodra de tv aan staat (pagina herladen niet meer nodig)"
   }
 }
