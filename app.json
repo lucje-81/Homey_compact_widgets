@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "compact.widgets",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -335,6 +335,19 @@
           "hint": {
             "en": "Gates linked in the app settings (Gates tab) are shown as a large garage with the moving gate, without tapping them first.",
             "nl": "Poorten die in de app-instellingen gekoppeld zijn (tabblad Poorten), worden als grote garage met de bewegende poort getoond, zonder er eerst op te tikken."
+          }
+        },
+        {
+          "id": "gateButtons",
+          "type": "checkbox",
+          "value": false,
+          "title": {
+            "en": "Always show the controls of gates",
+            "nl": "Bedieningsknoppen van poorten altijd tonen"
+          },
+          "hint": {
+            "en": "Open and close (and stop or operate, where the gate has them) stay under the gate, without tapping it.",
+            "nl": "Openen en sluiten (en stoppen of bedienen, als de poort dat heeft) blijven onder de poort staan, zonder erop te tikken."
           }
         }
       ],

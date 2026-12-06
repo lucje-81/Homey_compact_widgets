@@ -103,6 +103,19 @@
         "en": "Gates linked in the app settings (Gates tab) are shown as a large garage with the moving gate, without tapping them first.",
         "nl": "Poorten die in de app-instellingen gekoppeld zijn (tabblad Poorten), worden als grote garage met de bewegende poort getoond, zonder er eerst op te tikken."
       }
+    },
+    {
+      "id": "gateButtons",
+      "type": "checkbox",
+      "value": false,
+      "title": {
+        "en": "Always show the controls of gates",
+        "nl": "Bedieningsknoppen van poorten altijd tonen"
+      },
+      "hint": {
+        "en": "Open and close (and stop or operate, where the gate has them) stay under the gate, without tapping it.",
+        "nl": "Openen en sluiten (en stoppen of bedienen, als de poort dat heeft) blijven onder de poort staan, zonder erop te tikken."
+      }
     }
   ],
   "api": {

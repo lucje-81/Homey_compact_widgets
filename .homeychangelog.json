@@ -1,4 +1,8 @@
 {
+  "0.18.2": {
+    "en": "Climate widget: new setting to always show the controls of gates",
+    "nl": "Widget Klimaat: nieuwe instelling om de bedieningsknoppen van poorten altijd te tonen"
+  },
   "0.18.1": {
     "en": "Space widget: heading or line at the top, middle or bottom, heading left, centred or right",
     "nl": "Widget Ruimte: kopje of lijn boven, in het midden of onder, kopje links, in het midden of rechts"
