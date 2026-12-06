@@ -12,6 +12,10 @@
       "method": "GET",
       "path": "/state"
     },
+    "setInput": {
+      "method": "POST",
+      "path": "/input"
+    },
     "setValue": {
       "method": "POST",
       "path": "/set"

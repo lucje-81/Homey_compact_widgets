@@ -158,5 +158,9 @@
   "0.1.0": {
     "en": "First version: gauges widget with panel editor",
     "nl": "Eerste versie: wijzerplaten-widget met paneeleditor"
+  },
+  "0.20.0": {
+    "en": "TV: choose the input (HDMI 1, HDMI 2 …) for TVs that offer it only in a Flow card, such as LG",
+    "nl": "TV: kies de ingang (HDMI 1, HDMI 2 …) ook bij tv's die die alleen in een Flow-kaart aanbieden, zoals LG"
   }
 }

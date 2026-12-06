@@ -107,7 +107,7 @@
 <body>
   <div id="root"></div>
   <script>
-    var state = { devices: [], settings: {}, ready: false, lastHeight: 0, busy: {}, sliding: null };
+    var state = { devices: [], settings: {}, ready: false, lastHeight: 0, busy: {}, sliding: null, input: {} };
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function dev(id) { return state.devices.find(function (d) { return d.id === id; }); }
     function cap(d, id) { return d && d.caps && d.caps[id]; }
@@ -230,7 +230,10 @@
       if (state.sliding && state.sliding.id === d.id) volume = state.sliding.value;
       var muted = val(d, 'volume_mute') === true, playing = val(d, 'speaker_playing') === true;
       var choices = choiceCaps(d);
-      var source = choices.length ? titleOf(cap(d, choices[0])) : '';
+      // inputs from the TV's Flow card (LG): not when the TV already offers its input as a choice list
+      var inputs = (d.inputs || []).length && !choices.some(function (id) { return /input|source/i.test(id); }) ? d.inputs : [];
+      var picked = on && inputs.find(function (i) { return i.key === state.input[d.id]; });
+      var source = choices.length ? titleOf(cap(d, choices[0])) : picked ? picked.name : '';
       var track = val(d, 'speaker_track'), artist = val(d, 'speaker_artist');
       var eyebrow = !on ? Homey.__('tv_off') : muted ? Homey.__('tv_muted') : Homey.__('tv_on') + (volume != null ? ' · ' + Homey.__('tv_volume') + ' ' + Math.round(volume * 100) : '');
       var headline = !on ? Homey.__('tv_off') : (track ? track : source || Homey.__('tv_on'));
@@ -274,6 +277,11 @@
             + (can(d, 'speaker_next') ? '<button class="btn" data-do="next"' + off + '>' + ICON.next + '</button>' : '') + '</span>';
         }
         if (row2) html += '<div class="row">' + row2 + '</div>';
+        if (inputs.length) {
+          html += '<div class="chip-label">' + esc(Homey.__('tv_input')) + '</div><div class="chips">' + inputs.map(function (i) {
+            return '<button class="chip' + (picked && picked.key === i.key ? ' sel' : '') + '" data-input="' + esc(i.key) + '"' + off + '>' + esc(i.name) + '</button>';
+          }).join('') + '</div>';
+        }
         choices.forEach(function (id) {
           var c = cap(d, id);
           html += '<div class="chip-label">' + esc(c.title) + '</div><div class="chips">' + c.values.map(function (v) {
@@ -342,6 +350,15 @@
           console.error(err);
         });
     }
+    // an input via the TV's Flow card: lit at once, unlit again when the TV refuses
+    function pickInput(d, key) {
+      var before = state.input[d.id];
+      state.input[d.id] = key; render();
+      return Homey.api('POST', '/input', { deviceId: d.id, input: key }).catch(function (err) {
+        state.input[d.id] = before; render();
+        console.error(err);
+      });
+    }
     function stepVolume(d, dir) {
       // the TV's own buttons when it has them (they also work when Homey does not know the level), else the level ± 5
       if (can(d, dir > 0 ? 'volume_up' : 'volume_down')) return send(d, dir > 0 ? 'volume_up' : 'volume_down', true, false).then(function () {
@@ -355,6 +372,8 @@
       var card = e.target.closest('.card[data-id]');
       if (!card) return;
       var d = dev(card.getAttribute('data-id'));
+      var input = e.target.closest('[data-input]');
+      if (input) return input.disabled ? null : pickInput(d, input.getAttribute('data-input'));
       var chip = e.target.closest('[data-choice]');
       if (chip) return chip.disabled ? null : send(d, chip.getAttribute('data-choice'), chip.getAttribute('data-value'), true);
       var b = e.target.closest('[data-do]');
@@ -398,6 +417,7 @@
         var c = d && cap(d, k.slice(i + 1));
         if (!c) return;
         c.value = batch[k];
+        if (k.slice(i + 1) === 'onoff' && batch[k] === false) delete state.input[d.id];
         dirty = true;
       });
       // not while the slider is held: the redraw would take it away from the finger
