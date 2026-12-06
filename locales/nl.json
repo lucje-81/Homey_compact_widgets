@@ -240,5 +240,20 @@
   "tv_input_wait": "Ingangen verschijnen zodra de tv aan staat",
   "tv_apps": "Apps",
   "tv_apps_none": "Geen van die apps gevonden op deze tv",
-  "tv_choose": "Kies in de instellingen van de widget je tv's."
+  "tv_choose": "Kies in de instellingen van de widget je tv's.",
+  "music_choose": "Kies in de instellingen van de widget je luidsprekers.",
+  "music_playing": "Speelt",
+  "music_paused": "Gepauzeerd",
+  "music_idle": "Stil",
+  "music_nothing": "Er speelt niets",
+  "music_play": "Afspelen",
+  "music_pause": "Pauzeren",
+  "music_next": "Volgende",
+  "music_prev": "Vorige",
+  "music_shuffle": "Willekeurig",
+  "music_repeat": "Herhalen",
+  "music_favorites": "Favorieten",
+  "music_playlists": "Playlists",
+  "music_wait": "Wordt geladen…",
+  "music_none": "Geen gevonden"
 }
