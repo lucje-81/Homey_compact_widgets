@@ -238,5 +238,7 @@
   "tv_channel_down": "Kanaal omlaag",
   "tv_input": "Ingang",
   "tv_input_wait": "Ingangen verschijnen zodra de tv aan staat",
+  "tv_apps": "Apps",
+  "tv_apps_none": "Geen van die apps gevonden op deze tv",
   "tv_choose": "Kies in de instellingen van de widget je tv's."
 }

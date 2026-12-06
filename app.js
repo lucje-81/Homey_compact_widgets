@@ -577,10 +577,12 @@ class CompactWidgetsApp extends Homey.App {
           };
         }
         const input = await this.tvInputs(device).catch(() => null);
+        const apps = await this.tvInputs(device, false, 'app').catch(() => null);
         devices.push({
           id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps,
           available: device.available !== false,
           inputs: input ? input.items.map((item) => ({ key: item.key, name: item.name })) : [],
+          apps: apps ? apps.items.map((item) => ({ key: item.key, name: item.name })) : [],
         });
       } catch (err) {
         devices.push({ id, name: '?', missing: true, caps: {} });
@@ -595,21 +597,22 @@ class CompactWidgetsApp extends Homey.App {
    * device whose one choice is an input, and the list that card's choice offers. An LG TV that is off does not answer
    * for that list, so the last list it gave is kept (also over restarts) and asked again a little later.
    */
-  async tvInputs(device, fresh = false) {
-    const cached = this.tvInputCache[device.id];
+  async tvInputs(device, fresh = false, kind = 'input') {
+    const key = kind === 'app' ? `${device.id}|app` : device.id;
+    const cached = this.tvInputCache[key];
     const wait = cached && cached.items.length && !cached.stale ? 10 * 60 * 1000 : 30 * 1000;
     if (!fresh && cached && Date.now() - cached.at < wait) return cached.items.length ? cached : null;
-    const saved = (this.homey.settings.get(TV_INPUTS_KEY) || {})[device.id];
+    const saved = (this.homey.settings.get(TV_INPUTS_KEY) || {})[key];
     let entry;
     try {
-      entry = await this.readTvInputs(device);
+      entry = await this.readTvInputs(device, kind);
     } catch (err) {
       this.log('TV inputs', device.name, err && err.message);
       entry = null;
     }
     if (entry && entry.items.length) {
       const all = this.homey.settings.get(TV_INPUTS_KEY) || {};
-      all[device.id] = { card: entry.card, arg: entry.arg, deviceArg: entry.deviceArg, items: entry.items };
+      all[key] = { card: entry.card, arg: entry.arg, deviceArg: entry.deviceArg, items: entry.items };
       this.homey.settings.set(TV_INPUTS_KEY, all);
     } else if (saved && saved.items && saved.items.length) {
       entry = { ...saved, stale: true };
@@ -617,11 +620,11 @@ class CompactWidgetsApp extends Homey.App {
       entry = { items: [] };
     }
     entry.at = Date.now();
-    this.tvInputCache[device.id] = entry;
+    this.tvInputCache[key] = entry;
     return entry.items.length ? entry : null;
   }
 
-  async readTvInputs(device) {
+  async readTvInputs(device, kind) {
     const cards = Object.values(await this.api.flow.getFlowCardActions() || {});
     const driverId = String(device.driverId || device.driverUri || '');
     const card = cards.find((c) => {
@@ -636,7 +639,10 @@ class CompactWidgetsApp extends Homey.App {
       const choices = (c.args || []).filter((a) => a.type !== 'device');
       if (choices.length !== 1 || !['autocomplete', 'dropdown'].includes(choices[0].type)) return false;
       const last = id.split(':').pop();
-      return /input|source/i.test(last) || /input|ingang|source|bron/i.test(`${c.title || ''} ${choices[0].name}`);
+      const text = `${c.title || ''} ${choices[0].name}`;
+      const input = /input|source/i.test(last) || /input|ingang|source|bron/i.test(text);
+      if (kind === 'app') return !input && (/app|launch/i.test(last) || /app|applicati/i.test(text));
+      return input;
     });
     if (!card) return null;
     const choice = card.args.find((a) => a.type !== 'device');
@@ -650,24 +656,26 @@ class CompactWidgetsApp extends Homey.App {
       const args = entry.deviceArg ? { [entry.deviceArg]: { id: device.id, name: device.name } } : {};
       list = (await this.api.flow.getFlowCardAutocomplete({ id: card.id, type: 'flowcardaction', name: entry.arg, query: '', args })) || [];
     }
-    entry.items = (Array.isArray(list) ? list : []).slice(0, 24).map((item, i) => ({
+    entry.items = (Array.isArray(list) ? list : []).slice(0, kind === 'app' ? 80 : 24).map((item, i) => ({
       key: String(item.id != null ? item.id : item.name != null ? item.name : i).slice(0, 100),
       name: String(item.name != null ? item.name : item.id).slice(0, 60),
-      item: 'value' in item ? item.value : item,
+      // as the card gave it (its own run needs it), without long values such as pictures
+      item: 'value' in item ? item.value : Object.fromEntries(Object.entries(item).filter(([, v]) => !(typeof v === 'string' && v.length > 300))),
     }));
     return entry;
   }
 
   /** Switches a TV to one of the inputs its Flow card offers (see tvInputs). */
-  async setTvInput({ deviceId, input }) {
+  async setTvInput({ deviceId, input, kind: which }) {
+    const kind = which === 'app' ? 'app' : 'input';
     if (!deviceId || typeof input !== 'string' || input.length > 100) throw new Error('Not allowed');
     const device = await this.api.devices.getDevice({ id: deviceId });
-    const kind = device.virtualClass || device.class;
-    if (!MEDIA_CLASSES.includes(kind) && !MEDIA_CLASSES.includes(device.class)) throw new Error('Not allowed');
-    let entry = await this.tvInputs(device);
+    const cls = device.virtualClass || device.class;
+    if (!MEDIA_CLASSES.includes(cls) && !MEDIA_CLASSES.includes(device.class)) throw new Error('Not allowed');
+    let entry = await this.tvInputs(device, false, kind);
     let choice = entry && entry.items.find((i) => i.key === input);
     if (!choice) {
-      entry = await this.tvInputs(device, true);
+      entry = await this.tvInputs(device, true, kind);
       choice = entry && entry.items.find((i) => i.key === input);
     }
     if (!choice) throw new Error('Not allowed');
