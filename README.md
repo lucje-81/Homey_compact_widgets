@@ -91,6 +91,15 @@ One card per dishwasher, washing machine or dryer:
 
 Works with [Home Connect (Local)](https://homey.app/a/codes.lucasvdh.homeconnect) (Bosch/Siemens: `homeconnect_operation_state`, `homeconnect_program`, `homeconnect_program_progress`, `homeconnect_remaining_time`, phases) and [SmartThings Local](https://homey.app/a/com.lomohome.localthings) (Samsung: `localthings_machine_state`, `localthings_cycle_active`, `localthings_progress`, `localthings_remaining_minutes`, the cycle by name). A device on a smart plug alone shows *Running* while it draws more than 5 W.
 
+## TV widget (v0.19)
+
+A card per TV (or other media device): its screen lit or dark, the volume as a ring, a badge when muted.
+
+- Power, mute, volume slider with − and + (the TV's own volume buttons when it has them), channel up and down
+- Play/pause, previous and next when the TV offers them; what is playing as the heading
+- Every choice list the TV can set (input, app, sound mode …) as buttons
+- Only what the device itself marks as settable can be set, checked against its range and options
+
 ## Space widget (v0.18)
 
 Empty space between widgets, to line up columns or split a dashboard into blocks.

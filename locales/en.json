@@ -223,5 +223,18 @@
   "gate_bar_pct": "open",
   "setpointOnly": "setpoint",
   "humidity": "Humidity",
-  "trendHint": "Trend: which value today's curve follows"
+  "trendHint": "Trend: which value today's curve follows",
+  "tv_on": "On",
+  "tv_off": "Off",
+  "tv_muted": "Muted",
+  "tv_volume": "Volume",
+  "tv_turn_on": "Switch on",
+  "tv_turn_off": "Switch off",
+  "tv_mute": "Mute",
+  "tv_volume_up": "Volume up",
+  "tv_volume_down": "Volume down",
+  "tv_channel": "Channel",
+  "tv_channel_up": "Channel up",
+  "tv_channel_down": "Channel down",
+  "tv_choose": "Choose your TVs in the widget settings."
 }
