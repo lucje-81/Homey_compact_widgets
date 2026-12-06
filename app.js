@@ -32,6 +32,8 @@ const APPLIANCE_CAPABILITIES = [
 const APPLIANCE_COMMANDS = { onoff: [true, false], localthings_cycle_control: ['start', 'pause', 'stop'] };
 // Choice lists the widget may set, when the device marks them settable (the value must be one of its own options)
 const APPLIANCE_CHOICES = ['homeconnect_drying_target'];
+// Device classes the TV widget may control (setTvValue)
+const MEDIA_CLASSES = ['tv', 'speaker', 'amplifier', 'tvbox', 'mediaplayer', 'remote', 'settopbox'];
 const SETTABLE = [...CONTROL_CAPABILITIES.filter((c) => !READ_ONLY.includes(c)), ...ACTION_CAPABILITIES];
 const ICONS_KEY = 'icons';
 const FIELDS_KEY = 'energyFields';
@@ -540,6 +542,68 @@ class CompactWidgetsApp extends Homey.App {
     }
     if (added) await this.queueSync();
     return { devices, language: this.homey.i18n.getLanguage(), now: Date.now() };
+  }
+
+  /**
+   * TVs (and other media devices) for the TV widget: every capability with its value, whether it can be set, its range
+   * and its options, so the widget can offer what the device offers (power, volume, mute, channel, media, input).
+   */
+  async getTvState(ids) {
+    const devices = [];
+    let added = false;
+    for (const id of ids) {
+      try {
+        const device = await this.api.devices.getDevice({ id });
+        const caps = {};
+        for (const [capId, capability] of Object.entries(device.capabilitiesObj || {})) {
+          const key = `${id}|${capId}`;
+          if (capability.getable !== false && !this.controlKeys.has(key)) {
+            this.controlKeys.add(key);
+            added = true;
+          }
+          caps[capId] = {
+            value: key in this.values ? this.values[key] : capability.value,
+            type: capability.type,
+            title: capability.title || capId,
+            units: capability.units || '',
+            setable: capability.setable === true,
+            getable: capability.getable !== false,
+            min: typeof capability.min === 'number' ? capability.min : undefined,
+            max: typeof capability.max === 'number' ? capability.max : undefined,
+            step: typeof capability.step === 'number' ? capability.step : undefined,
+            values: Array.isArray(capability.values) ? capability.values.map((v) => ({ id: v.id, title: v.title || v.id })) : undefined,
+          };
+        }
+        devices.push({
+          id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps,
+          available: device.available !== false,
+        });
+      } catch (err) {
+        devices.push({ id, name: '?', missing: true, caps: {} });
+      }
+    }
+    if (added) await this.queueSync();
+    return { devices, language: this.homey.i18n.getLanguage() };
+  }
+
+  /** Sets what a media device offers as settable, checked against its own capability (type, range, options). */
+  async setTvValue({ deviceId, capability, value }) {
+    if (!deviceId || typeof capability !== 'string' || capability.length > 100) throw new Error('Not allowed');
+    const device = await this.api.devices.getDevice({ id: deviceId });
+    const kind = device.virtualClass || device.class;
+    if (!MEDIA_CLASSES.includes(kind) && !MEDIA_CLASSES.includes(device.class)) throw new Error('Not allowed');
+    const cap = device.capabilitiesObj && device.capabilitiesObj[capability];
+    if (!cap || cap.setable !== true) throw new Error('Not allowed');
+    if (cap.type === 'boolean' && typeof value !== 'boolean') throw new Error('Not allowed');
+    if (cap.type === 'number') {
+      if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Not allowed');
+      if ((typeof cap.min === 'number' && value < cap.min) || (typeof cap.max === 'number' && value > cap.max)) throw new Error('Not allowed');
+    }
+    if (cap.type === 'enum' && !(Array.isArray(cap.values) && cap.values.some((v) => v.id === value))) throw new Error('Not allowed');
+    if (cap.type === 'string' && (typeof value !== 'string' || value.length > 200)) throw new Error('Not allowed');
+    if (!['boolean', 'number', 'enum', 'string'].includes(cap.type)) throw new Error('Not allowed');
+    await this.api.devices.setCapabilityValue({ deviceId, capabilityId: capability, value });
+    return true;
   }
 
   async setControlValue({ deviceId, capability, value }) {

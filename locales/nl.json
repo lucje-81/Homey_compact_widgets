@@ -223,5 +223,18 @@
   "gate_bar_pct": "open",
   "setpointOnly": "setpunt",
   "humidity": "Vochtigheid",
-  "trendHint": "Trend: welke waarde de curve van vandaag volgt"
+  "trendHint": "Trend: welke waarde de curve van vandaag volgt",
+  "tv_on": "Aan",
+  "tv_off": "Uit",
+  "tv_muted": "Gedempt",
+  "tv_volume": "Volume",
+  "tv_turn_on": "Aanzetten",
+  "tv_turn_off": "Uitzetten",
+  "tv_mute": "Dempen",
+  "tv_volume_up": "Volume omhoog",
+  "tv_volume_down": "Volume omlaag",
+  "tv_channel": "Kanaal",
+  "tv_channel_up": "Kanaal omhoog",
+  "tv_channel_down": "Kanaal omlaag",
+  "tv_choose": "Kies in de instellingen van de widget je tv's."
 }
