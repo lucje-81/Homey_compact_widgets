@@ -101,6 +101,7 @@
     .chips { display: flex; flex-wrap: wrap; gap: 5px; }
     .chip { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 15px; border: 1.5px solid transparent; background: rgba(127,127,127,.12); color: inherit; cursor: pointer; }
     .chip.sel { border-color: var(--a); background: rgba(127,127,127,.18); }
+    .chip.wait { cursor: default; opacity: .45; font-weight: 500; background: none; border: 1.5px dashed rgba(127,127,127,.4); }
     .chip-label { margin: 2px 2px -3px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
   </style>
 </head>
@@ -277,10 +278,11 @@
             + (can(d, 'speaker_next') ? '<button class="btn" data-do="next"' + off + '>' + ICON.next + '</button>' : '') + '</span>';
         }
         if (row2) html += '<div class="row">' + row2 + '</div>';
-        if (inputs.length) {
-          html += '<div class="chip-label">' + esc(Homey.__('tv_input')) + '</div><div class="chips">' + inputs.map(function (i) {
+        // the input row is always there, so the card keeps its height before the list has come (a TV that was off)
+        if (!choices.some(function (id) { return /input|source/i.test(id); })) {
+          html += '<div class="chip-label">' + esc(Homey.__('tv_input')) + '</div><div class="chips">' + (inputs.length ? inputs.map(function (i) {
             return '<button class="chip' + (picked && picked.key === i.key ? ' sel' : '') + '" data-input="' + esc(i.key) + '"' + off + '>' + esc(i.name) + '</button>';
-          }).join('') + '</div>';
+          }).join('') : '<span class="chip wait">' + esc(Homey.__('tv_input_wait')) + '</span>') + '</div>';
         }
         choices.forEach(function (id) {
           var c = cap(d, id);

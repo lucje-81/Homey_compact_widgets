@@ -237,5 +237,6 @@
   "tv_channel_up": "Channel up",
   "tv_channel_down": "Channel down",
   "tv_input": "Input",
+  "tv_input_wait": "Inputs appear once the TV is on",
   "tv_choose": "Choose your TVs in the widget settings."
 }
