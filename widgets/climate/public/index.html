@@ -307,6 +307,11 @@
       return html + '</div>';
     }
     function alwaysBig(d) { return state.settings.bigGate === true && !!gateOf(d); }
+    // a gate or garage door whose controls stay shown under it (setting), so it needs no tap
+    function isGateDevice(d) {
+      return !d.missing && kind(d) === 'cover' && (!!gateOf(d) || has(d, 'garagedoor_closed') || GATES.indexOf(iconOf(d)) >= 0);
+    }
+    function alwaysControls(d) { return state.settings.gateButtons === true && isGateDevice(d); }
 
     // While a gate moves, redraw its icons a few times a second.
     var gateTimer = null;
@@ -411,7 +416,7 @@
         cls += ' na';
       }
       if (d.available === false) { cls += ' na'; stateText = Homey.__('unavailable'); }
-      if (state.open === d.id) cls += ' open';
+      if (state.open === d.id || alwaysControls(d)) cls += ' open';
       return '<div class="' + cls + '" data-id="' + esc(d.id) + '" style="--accent:' + accent + ';--tint:' + tint + '">'
         + '<span class="icon' + (icon === 'thermostat' || icon === 'power' ? '' : ' pic') + '">' + iconSvg(icon, p) + '</span>'
         + (big ? '<span class="big">' + esc(big) + '</span>' : '')
@@ -424,12 +429,12 @@
       return '<button class="btn' + (extra || '') + '" data-act="' + act + '" data-id="' + esc(id) + '">' + content + '</button>';
     }
 
-    function panelHtml(d) {
+    function panelHtml(d, before) {
       var k = kind(d);
       var c = d.caps;
       var id = d.id;
       var isGate = GATES.indexOf(iconOf(d)) >= 0;
-      var html = '<div class="panel" data-panel="' + esc(id) + '">';
+      var html = '<div class="panel" data-panel="' + esc(id) + '">' + (before || '');
       if (k === 'thermostat') {
         var o = (d.options && d.options.target_temperature) || { step: 0.5 };
         html += '<div class="row">' + (has(d, 'onoff') ? button(id, 'power', UI.power, ' pwr' + (c.onoff ? ' on' : '')) : '') + button(id, 'minus', UI.minus)
@@ -443,7 +448,8 @@
         }
       } else if (k === 'cover') {
         // shown above the row already when it is always shown large
-        if (gateOf(d) && !alwaysBig(d)) html += bigGateHtml(d);
+        // the large gate: above already when it is always large; left out when only the controls are always shown
+        if (gateOf(d) && !alwaysBig(d) && !alwaysControls(d)) html += bigGateHtml(d);
         var row = '';
         if (has(d, 'garagedoor_closed')) {
           row = button(id, 'gopen', UI.up + esc(Homey.__('doOpen')), ' label') + button(id, 'gclose', UI.down + esc(Homey.__('doClose')), ' label');
@@ -481,9 +487,11 @@
         if (!endOfRow) return;
         // gates always shown large: under their row, before any open panel
         state.devices.slice(i - (i % cols), i + 1).forEach(function (x) {
-          if (alwaysBig(x)) html += '<div class="panel gatepanel" data-tile="' + esc(x.id) + '">' + bigGateHtml(x) + '</div>';
+          // controls always shown: one panel with the large gate (when that is always shown) and the controls under it
+          if (alwaysControls(x)) html += panelHtml(x, alwaysBig(x) ? bigGateHtml(x) : '');
+          else if (alwaysBig(x)) html += '<div class="panel gatepanel" data-tile="' + esc(x.id) + '">' + bigGateHtml(x) + '</div>';
         });
-        if (openIdx >= i - (i % cols) && openIdx <= i) html += panelHtml(state.devices[openIdx]);
+        if (openIdx >= i - (i % cols) && openIdx <= i && !alwaysControls(state.devices[openIdx])) html += panelHtml(state.devices[openIdx]);
       });
       root.innerHTML = html + '</div>';
       animateGates();
@@ -557,6 +565,7 @@
     }
 
     function togglePanel(d) {
+      if (alwaysControls(d)) return;
       state.open = state.open === d.id ? null : d.id;
       render();
     }

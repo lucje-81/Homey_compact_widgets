@@ -40,6 +40,7 @@ On a tablet with 4 dashboard columns, six gauges take about the height of one st
 - Gates with end switches: in the app settings (**Gates** tab) link a gate to the door contacts at its closed and open positions (and/or a status variable of your own). The widget then shows *Closed / Opening / Open / Closing* (or *Stopped halfway* when it stays between the switches longer than its travel time), and tapping the gate shows a large garage with the gate moving. A contact counts as reached when it is closed (no alarm); *Inverted* turns that round. With one end switch, the other end is assumed after the travel time. The widget setting *Always show gates large* shows that garage all the time; tapping it opens the controls
 - Thermostats with an on/off capability get a power button next to − / + (v0.10); a thermostat that is off shows "Off" and no heating colour
 - Plain on/off devices can be added too and are switched with a tap
+- Setting *Always show the controls of gates*: open and close stay under the gate without a tap; with *Always show gates large* they sit under the garage in one panel
 
 ## Flows widget (v0.5)
 
