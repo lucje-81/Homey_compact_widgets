@@ -3,6 +3,25 @@
 Small, configurable dashboard widgets for Homey Pro. The default dashboard widgets show one value per (large) tile;
 this app puts **several gauges in one widget**, so a full energy dashboard fits on one screen.
 
+## The widgets at a glance
+
+| Widget | What it shows and does |
+|---|---|
+| **Gauges** | Several gauges in one widget, from panels made in the app settings |
+| **Lights and switches** | Tiles to switch, dim, colour and colour temperature |
+| **Climate, covers and gates** | Thermostats, blinds, garage doors and gates; a garage scene with the gate moving, by day and night |
+| **Flows** | Up to 8 buttons that start a flow |
+| **Inverter and battery** | Solar power under a sky that follows the sun and clouds; battery charge; today's curve |
+| **Boiler** | A flame that grows with the modulation, pressure, both heating circuits as rooms, a trend of your choice |
+| **EV charger** | The charge post alone, or with the car and its cable while charging; power per phase |
+| **Appliances** | Washer, dryer, dishwasher: state, time left, program, start / pause / stop |
+| **TV** | Power, volume, channel, media, the inputs (HDMI …) and apps (Netflix, YouTube …) |
+| **Music** | Speakers (Sonos): album cover, controls, volume, Sonos favourites and playlists |
+| **Space** | Empty room, a line or a heading, to line up columns |
+
+Every widget follows Homey's light and dark theme, keeps its height (controls stay, dimmed, instead of folding away),
+and never shows a scrollbar: it tells the dashboard its height, and extra height is shared out between its cards.
+
 ## Gauges widget (v0.1)
 
 - Several gauges in one widget, for **any device** in your Homey (Growatt, P1 meter, EV charger, thermostats, …)
@@ -37,6 +56,9 @@ On a tablet with 4 dashboard columns, six gauges take about the height of one st
 - Garage doors and gates (v0.6): `garagedoor_closed` (Open / Close buttons), impulse relays with a `button` capability (Operate button), relays with on/off, and a contact sensor (`alarm_contact`) for the state. Gates always open a panel first, so a single accidental tap never moves a gate
 - Icons drawn to show the actual state (closed, half open, open): sectional door, up-and-over (tilt) door, roller door, swing gate with two leaves, sliding gate, roller shutter, awning, thermostat, switch
 - The icon is guessed from the device class and name (e.g. "kantelpoort", "schuifpoort", "tuinpoort"); change it in the app settings (Homey app → Apps → Compact Widgets → Configure app → **Icons** tab). The choice is stored in the app, so every dashboard shows the same icon
+- The large garage is a small scene: the car seen from the front, going in forwards or backwards with its headlights on, a lamp
+  over the door; at night (the sun below the horizon at your Homey's location) everything goes dark until sunrise, and from
+  December until 6 January there are Christmas lights and a wreath
 - Gates with end switches: in the app settings (**Gates** tab) link a gate to the door contacts at its closed and open positions (and/or a status variable of your own). The widget then shows *Closed / Opening / Open / Closing* (or *Stopped halfway* when it stays between the switches longer than its travel time), and tapping the gate shows a large garage with the gate moving. A contact counts as reached when it is closed (no alarm); *Inverted* turns that round. With one end switch, the other end is assumed after the travel time. The widget setting *Always show gates large* shows that garage all the time; tapping it opens the controls
 - Thermostats with an on/off capability get a power button next to − / + (v0.10); a thermostat that is off shows "Off" and no heating colour
 - Plain on/off devices can be added too and are switched with a tap
@@ -56,6 +78,9 @@ On a tablet with 4 dashboard columns, six gauges take about the height of one st
 - **Today's curve** from Homey Insights with the peak and its time; for batteries charging is green above and discharging orange below the zero line (can be switched off in the widget settings)
 - **Values**: up to 6 are chosen automatically (total energy, voltage, current, string power, temperature, frequency; for batteries charged/discharged energy, voltage, temperature). Tap a card to choose any readable value of the device yourself, in the order you tap them; the choice is stored per device in the app
 - Cards per row: automatic or 1–3; size small/medium/large
+- The inverter's picture is the sky above the panels: the sun at its height for the time of day (from the Homey's
+  location), more clouds the less the panels give compared to their peak (setting *Peak*), the moon at night; the battery
+  fills and shows its charging direction
 
 ## Boiler widget (v0.8)
 
@@ -63,16 +88,18 @@ On a tablet with 4 dashboard columns, six gauges take about the height of one st
 - Room temperature large (or the boiler water temperature when there is no room temperature), the target temperature with **− / +** buttons (sent 0.8 s after the last tap)
 - Water pressure, coloured orange below 1.2 / above 2.5 bar and red below 0.8 / above 3 bar, and the flow temperature
 - Status: heating with modulation, hot water, standby, or the active alarms in red with a **Fault** label
-- Today's flow temperature curve from Homey Insights with the maximum and its time
+- The boiler drawn with a flame that moves and grows with the modulation; a maintenance notice when the boiler asks for it
+- Today's curve from Homey Insights with the maximum and its time: the flow temperature, or any other value of the boiler (tap the curve's label to choose; stored per boiler)
 - Values: return, hot water and outside temperature, heat output, flow rate and gas use are chosen automatically; tap the card to choose any readable value yourself
 - The heating mode as a label in the card's header (Comfort orange, Reduced blue), one per heating circuit when there are two ("1 · Comfort", "2 · Reduced"); the current mode is preferred over the mode it is set to
-- **Rooms**: the room temperatures the boiler reports per circuit, with their current setpoint (blue when more than 0.5° below it, orange when more than 1° above). Room thermostats or temperature sensors chosen in the widget are listed there too instead of getting a card of their own
+- **Rooms**: each heating circuit as a room tile (e.g. radiators and floor heating) with its room temperature, setpoint, humidity, flow temperature and mode; and the room temperatures the boiler reports per circuit, with their current setpoint (blue when more than 0.5° below it, orange when more than 1° above). Room thermostats or temperature sensors chosen in the widget are listed there too instead of getting a card of their own
 - Tested against the [Weishaupt WTC app](https://github.com/lucje-81/Homey_weishaupt_direct): burner phase as status ("Burner on · 12.4 kW"), hot water priority shown in blue, fault text from the boiler, and the heating circuits with their target temperature and mode
 
 ## EV charger widget (v0.9)
 
 - Works with chargers that use Homey's standard EV charger capabilities (Easee, Zaptec, Alfen, Wallbox, …) and with a kWh meter in front of the charger, such as the [Chint DTSU666 app](https://github.com/lucje-81/Homey_chintdtsu666_modbus)
 - State label: charging (green), paused (orange), plugged in (blue), unplugged or not charging (grey)
+- Drawn as the charge post alone, or with a car and its plugged-in cable while connected, with energy flowing while it charges
 - Charging power large, with a current bar per phase (scaled to the charger's current limit, 16/32 A automatically, or set in the widget settings)
 - Session energy and duration, and the car's battery level when the charger knows it
 - **Start / Stop charging** button for chargers that can be switched from Homey (`evcharger_charging`)
@@ -91,14 +118,31 @@ One card per dishwasher, washing machine or dryer:
 
 Works with [Home Connect (Local)](https://homey.app/a/codes.lucasvdh.homeconnect) (Bosch/Siemens: `homeconnect_operation_state`, `homeconnect_program`, `homeconnect_program_progress`, `homeconnect_remaining_time`, phases) and [SmartThings Local](https://homey.app/a/com.lomohome.localthings) (Samsung: `localthings_machine_state`, `localthings_cycle_active`, `localthings_progress`, `localthings_remaining_minutes`, the cycle by name). A device on a smart plug alone shows *Running* while it draws more than 5 W.
 
-## TV widget (v0.19)
+## TV widget (v0.19–0.21)
 
 A card per TV (or other media device): its screen lit or dark, the volume as a ring, a badge when muted.
 
 - Power, mute, volume slider with − and + (the TV's own volume buttons when it has them), channel up and down
 - Play/pause, previous and next when the TV offers them; what is playing as the heading
-- Every choice list the TV can set (input, app, sound mode …) as buttons
-- Only what the device itself marks as settable can be set, checked against its range and options
+- **Inputs** (HDMI 1, HDMI 2 …) and **apps** (Netflix, YouTube, Prime Video …) as buttons. LG TVs offer these only in their
+  Flow cards (*Set TV input*, *Launch application*): the app finds those cards for each TV, asks them for their list and
+  runs them. A TV that is off does not give its list, so the last list is kept, and asked again when the TV turns on
+- Setting *Apps*: the apps to show, by name, separated by commas (empty: the first four well-known ones the TV has)
+- Setting *Controls*: always (dimmed while the TV is off, so the card keeps its height) or only while it is on
+- Every other choice list the TV can set (sound mode …) as buttons
+- Only what the device itself marks as settable can be set, checked against its range and options. The TV must be paired
+  on the Homey that runs this app: a TV shared from another Homey through Homey Link brings no Flow cards
+
+## Music widget (v0.22)
+
+A card per speaker; built on the standard speaker capabilities, so it works for any speaker, with extras for Sonos.
+
+- The album cover inside the volume ring (fetched by the app, as Homey keeps it as the device's picture), with little bars
+  dancing while it plays; a drawn speaker sending out sound waves when there is no cover
+- Track, artist · album, and the song's progress, running on between updates
+- Shuffle, previous, play/pause, next, repeat (off → list → track); mute and volume
+- **Favourites** and **Playlists** from the Sonos app's Flow cards (*Play the favourite*, *Play the playlist*), each on one
+  line that scrolls sideways (finger or mouse wheel), so the card keeps its height; each row can be hidden in the settings
 
 ## Space widget (v0.18)
 
@@ -119,7 +163,7 @@ You can use the same panel in several widgets (e.g. 2 per row on a tablet, 3 per
 
 ## Permission
 
-The app uses the `homey:manager:api` permission to read the values of devices from other apps and, in the Lights and switches and Climate widgets, to control them (on/off, dim, light colour/temperature/mode, target temperature (also in the Boiler widget), thermostat mode, window coverings, garage doors, button presses and starting/stopping an EV charger), and to start the flows you put on the Flows widget.
+The app uses the `homey:manager:api` permission to read the values of devices from other apps and, in the Lights and switches and Climate widgets, to control them (on/off, dim, light colour/temperature/mode, target temperature (also in the Boiler widget), thermostat mode, window coverings, garage doors, button presses and starting/stopping an EV charger), and to start the flows you put on the Flows widget. The TV and Music widgets also read and run their devices' own Flow cards (TV inputs and apps, Sonos favourites and playlists) and fetch a speaker's album cover.
 
 ## Installation
 
@@ -139,6 +183,9 @@ To update later: `git pull`, then `homey app install`.
 - `app.js`: live subscriptions to the device values used in panels (via `homey-api`), pushes changes to the widgets
 - `widgets/gauges/`: the gauges widget (`public/index.html`, `public/gauge.js`)
 - `widgets/controls/`, `widgets/climate/`, `widgets/flows/`: lights and switches, climate and covers, flow buttons
+- `widgets/energy/`, `widgets/heating/`, `widgets/charger/`, `widgets/appliances/`: inverter and battery, boiler, EV charger, appliances
+- `widgets/tv/`, `widgets/music/`, `widgets/spacer/`: TV, music, space
+- Each widget's `api.js` calls the app (`app.js`), which checks every change against the device before sending it
 - `settings/index.html`: panel editor with live preview
 - `settings/gauge.js`: copy of `widgets/gauges/public/gauge.js` (`npm run sync-gauge` after changing the renderer)
 
