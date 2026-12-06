@@ -456,17 +456,28 @@
       });
       // not while the slider is held: the redraw would take it away from the finger
       if (dirty && !state.sliding) render();
-      if (later) { setTimeout(load, 6000); setTimeout(load, 20000); }
+      if (later) { state.tries = 0; clearTimeout(state.retry); state.retry = setTimeout(function () { load(true); }, 5000); }
     }
 
-    function load() {
+    // a TV that is on but has no inputs or apps yet (it was off when they were asked): ask again, a few times
+    function waiting() {
+      return state.devices.some(function (d) {
+        return !d.missing && val(d, 'onoff') !== false && !(d.inputs || []).length && !(d.apps || []).length;
+      });
+    }
+    function load(retry) {
       var ids = Homey.getDeviceIds ? Homey.getDeviceIds() : [];
       if (!ids || !ids.length) { state.devices = []; return render(); }
-      return Homey.api('GET', '/state?ids=' + encodeURIComponent(ids.join(',')))
+      return Homey.api('GET', '/state?ids=' + encodeURIComponent(ids.join(',')) + (retry === true ? '&retry=1' : ''))
         .then(function (data) {
           state.devices = (data && data.devices) || [];
           if (data && data.language) document.documentElement.lang = data.language;
           render();
+          clearTimeout(state.retry);
+          if (waiting() && (state.tries || 0) < 10) {
+            state.tries = (state.tries || 0) + 1;
+            state.retry = setTimeout(function () { load(true); }, 8000);
+          }
         })
         .catch(function (err) {
           document.getElementById('root').innerHTML = '<div class="message">' + esc(err && err.message ? err.message : err) + '</div>';

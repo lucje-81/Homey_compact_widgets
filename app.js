@@ -550,7 +550,7 @@ class CompactWidgetsApp extends Homey.App {
    * TVs (and other media devices) for the TV widget: every capability with its value, whether it can be set, its range
    * and its options, so the widget can offer what the device offers (power, volume, mute, channel, media, input).
    */
-  async getTvState(ids) {
+  async getTvState(ids, retry = false) {
     const devices = [];
     let added = false;
     for (const id of ids) {
@@ -576,8 +576,9 @@ class CompactWidgetsApp extends Homey.App {
             values: Array.isArray(capability.values) ? capability.values.map((v) => ({ id: v.id, title: v.title || v.id })) : undefined,
           };
         }
-        const input = await this.tvInputs(device).catch(() => null);
-        const apps = await this.tvInputs(device, false, 'app').catch(() => null);
+        // retry: the widget asks again for a TV that is on but had no list yet (it was off): past an empty answer
+        const input = await this.tvInputs(device, retry ? 'empty' : false).catch(() => null);
+        const apps = await this.tvInputs(device, retry ? 'empty' : false, 'app').catch(() => null);
         devices.push({
           id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps,
           available: device.available !== false,
@@ -600,7 +601,9 @@ class CompactWidgetsApp extends Homey.App {
   async tvInputs(device, fresh = false, kind = 'input') {
     const key = kind === 'app' ? `${device.id}|app` : device.id;
     const cached = this.tvInputCache[key];
-    const wait = cached && cached.items.length && !cached.stale ? 10 * 60 * 1000 : 30 * 1000;
+    const live = cached && cached.items.length && !cached.stale;
+    let wait = live ? 10 * 60 * 1000 : 30 * 1000;
+    if (fresh === 'empty') { wait = live ? wait : 5 * 1000; fresh = false; }
     if (!fresh && cached && Date.now() - cached.at < wait) return cached.items.length ? cached : null;
     const saved = (this.homey.settings.get(TV_INPUTS_KEY) || {})[key];
     let entry;
