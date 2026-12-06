@@ -162,5 +162,9 @@
   "0.20.0": {
     "en": "TV: choose the input (HDMI 1, HDMI 2 …) for TVs that offer it only in a Flow card, such as LG",
     "nl": "TV: kies de ingang (HDMI 1, HDMI 2 …) ook bij tv's die die alleen in een Flow-kaart aanbieden, zoals LG"
+  },
+  "0.20.1": {
+    "en": "TV: the inputs also show when the TV is off (the last list it gave is kept)",
+    "nl": "TV: de ingangen verschijnen ook als de tv uit staat (de laatst opgehaalde lijst wordt onthouden)"
   }
 }

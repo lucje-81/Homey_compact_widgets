@@ -36,6 +36,7 @@ const APPLIANCE_CHOICES = ['homeconnect_drying_target'];
 const MEDIA_CLASSES = ['tv', 'speaker', 'amplifier', 'tvbox', 'mediaplayer', 'remote', 'settopbox'];
 const SETTABLE = [...CONTROL_CAPABILITIES.filter((c) => !READ_ONLY.includes(c)), ...ACTION_CAPABILITIES];
 const ICONS_KEY = 'icons';
+const TV_INPUTS_KEY = 'tvInputs'; // deviceId -> the last input list a TV's Flow card gave
 const FIELDS_KEY = 'energyFields';
 const ENERGY_MAX_CAPS = 60;
 const SKIP_ENERGY = ['onoff', 'growatt_onoff', 'button'];
@@ -591,13 +592,36 @@ class CompactWidgetsApp extends Homey.App {
 
   /**
    * The inputs of a TV that offers them only in a Flow card ("Set TV input", as the LG apps do): the card for this
-   * device whose one choice is an input, and the list that card's choice offers. Kept for a few minutes.
+   * device whose one choice is an input, and the list that card's choice offers. An LG TV that is off does not answer
+   * for that list, so the last list it gave is kept (also over restarts) and asked again a little later.
    */
   async tvInputs(device, fresh = false) {
     const cached = this.tvInputCache[device.id];
-    if (!fresh && cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.items.length ? cached : null;
-    const entry = { at: Date.now(), items: [] };
+    const wait = cached && cached.items.length && !cached.stale ? 10 * 60 * 1000 : 30 * 1000;
+    if (!fresh && cached && Date.now() - cached.at < wait) return cached.items.length ? cached : null;
+    const saved = (this.homey.settings.get(TV_INPUTS_KEY) || {})[device.id];
+    let entry;
+    try {
+      entry = await this.readTvInputs(device);
+    } catch (err) {
+      this.log('TV inputs', device.name, err && err.message);
+      entry = null;
+    }
+    if (entry && entry.items.length) {
+      const all = this.homey.settings.get(TV_INPUTS_KEY) || {};
+      all[device.id] = { card: entry.card, arg: entry.arg, deviceArg: entry.deviceArg, items: entry.items };
+      this.homey.settings.set(TV_INPUTS_KEY, all);
+    } else if (saved && saved.items && saved.items.length) {
+      entry = { ...saved, stale: true };
+    } else {
+      entry = { items: [] };
+    }
+    entry.at = Date.now();
     this.tvInputCache[device.id] = entry;
+    return entry.items.length ? entry : null;
+  }
+
+  async readTvInputs(device) {
     const cards = Object.values(await this.api.flow.getFlowCardActions() || {});
     const driverId = String(device.driverId || device.driverUri || '');
     const card = cards.find((c) => {
@@ -610,25 +634,28 @@ class CompactWidgetsApp extends Homey.App {
         && drivers.split('|').some((d) => driverId === `${c.ownerUri}:${d}`);
       if (!own && !forDriver) return false;
       const choices = (c.args || []).filter((a) => a.type !== 'device');
-      if (choices.length !== 1 || choices[0].type !== 'autocomplete') return false;
+      if (choices.length !== 1 || !['autocomplete', 'dropdown'].includes(choices[0].type)) return false;
       const last = id.split(':').pop();
       return /input|source/i.test(last) || /input|ingang|source|bron/i.test(`${c.title || ''} ${choices[0].name}`);
     });
     if (!card) return null;
-    entry.card = card.id;
-    entry.arg = card.args.find((a) => a.type !== 'device').name;
+    const choice = card.args.find((a) => a.type !== 'device');
     const deviceArg = card.args.find((a) => a.type === 'device');
-    entry.deviceArg = deviceArg ? deviceArg.name : null;
-    const args = entry.deviceArg ? { [entry.deviceArg]: { id: device.id, name: device.name } } : {};
-    const list = await this.api.flow.getFlowCardAutocomplete({
-      id: card.id, type: 'flowcardaction', name: entry.arg, query: '', args,
-    });
+    const entry = { card: card.id, arg: choice.name, deviceArg: deviceArg ? deviceArg.name : null, items: [] };
+    let list;
+    if (choice.type === 'dropdown') {
+      // a fixed list: the card wants the option's id
+      list = (choice.values || []).map((v) => ({ id: v.id, name: typeof v.label === 'object' ? (v.label[this.homey.i18n.getLanguage()] || v.label.en) : (v.label || v.title || v.id), value: v.id }));
+    } else {
+      const args = entry.deviceArg ? { [entry.deviceArg]: { id: device.id, name: device.name } } : {};
+      list = (await this.api.flow.getFlowCardAutocomplete({ id: card.id, type: 'flowcardaction', name: entry.arg, query: '', args })) || [];
+    }
     entry.items = (Array.isArray(list) ? list : []).slice(0, 24).map((item, i) => ({
       key: String(item.id != null ? item.id : item.name != null ? item.name : i).slice(0, 100),
       name: String(item.name != null ? item.name : item.id).slice(0, 60),
-      item,
+      item: 'value' in item ? item.value : item,
     }));
-    return entry.items.length ? entry : null;
+    return entry;
   }
 
   /** Switches a TV to one of the inputs its Flow card offers (see tvInputs). */
