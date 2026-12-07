@@ -182,5 +182,9 @@
   "0.22.0": {
     "en": "New Music widget for speakers (Sonos): album cover, controls, volume, favourites and playlists",
     "nl": "Nieuwe widget Muziek voor luidsprekers (Sonos): albumhoes, bediening, volume, favorieten en playlists"
+  },
+  "0.22.1": {
+    "en": "Appliances: a progress for dryers that report 0 % (from the elapsed and remaining time), marked with ≈",
+    "nl": "Huishoudtoestellen: voortgang ook bij drogers die 0 % melden (uit de verstreken en resterende tijd), met ≈"
   }
 }

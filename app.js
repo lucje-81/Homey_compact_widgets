@@ -36,7 +36,8 @@ const APPLIANCE_CHOICES = ['homeconnect_drying_target'];
 const MEDIA_CLASSES = ['tv', 'speaker', 'amplifier', 'tvbox', 'mediaplayer', 'remote', 'settopbox'];
 const SETTABLE = [...CONTROL_CAPABILITIES.filter((c) => !READ_ONLY.includes(c)), ...ACTION_CAPABILITIES];
 const ICONS_KEY = 'icons';
-const TV_INPUTS_KEY = 'tvInputs'; // deviceId -> the last input list a TV's Flow card gave
+const TV_INPUTS_KEY = 'tvInputs';
+const RUNS_KEY = 'applianceRuns'; // deviceId -> { longest remaining minutes of this run, since, ended } // deviceId -> the last input list a TV's Flow card gave
 const FIELDS_KEY = 'energyFields';
 const ENERGY_MAX_CAPS = 60;
 const SKIP_ENERGY = ['onoff', 'growatt_onoff', 'button'];
@@ -286,6 +287,7 @@ class CompactWidgetsApp extends Homey.App {
         const device = await this.api.devices.getDevice({ id: deviceId });
         const capability = device.capabilitiesObj && device.capabilitiesObj[capabilityId];
         this.values[key] = capability ? capability.value : null;
+        this.trackRun(key, this.values[key]);
         const instance = device.makeCapabilityInstance(capabilityId, (value) => this.onValue(key, value));
         this.instances.set(key, instance);
       } catch (err) {
@@ -297,6 +299,7 @@ class CompactWidgetsApp extends Homey.App {
 
   onValue(key, value) {
     this.values[key] = value;
+    this.trackRun(key, value);
     if (this.gateKeys.has(key)) {
       const sensorId = key.split('|')[0];
       for (const [gateId, gate] of Object.entries(this.gateConfig())) {
@@ -503,6 +506,26 @@ class CompactWidgetsApp extends Homey.App {
 
   /** Set one capability of a device (only the capabilities the widget offers). */
   /** State for the Appliances widget: the appliance capabilities of each device, with the names of enum values. */
+  /**
+   * An appliance's run, for a progress where the appliance gives none (a dryer drying by sensor says 0 %): the longest
+   * remaining time seen since it started. Kept in the settings, so a restart of the app does not lose it.
+   */
+  trackRun(key, value) {
+    const [deviceId, capId] = key.split('|');
+    if (capId !== 'homeconnect_remaining_time' && capId !== 'localthings_remaining_minutes') return;
+    const runs = this.homey.settings.get(RUNS_KEY) || {};
+    const run = runs[deviceId];
+    const minutes = Number(value);
+    let next = run;
+    if (!(minutes > 0)) next = run && !run.ended ? { ...run, ended: true } : run;
+    else if (!run || run.ended) next = { longest: minutes, since: Date.now() };
+    else if (minutes > run.longest) next = { ...run, longest: minutes };
+    if (next !== run) {
+      runs[deviceId] = next;
+      this.homey.settings.set(RUNS_KEY, runs);
+    }
+  }
+
   async getApplianceState(ids) {
     const devices = [];
     let added = false;
@@ -534,9 +557,14 @@ class CompactWidgetsApp extends Homey.App {
             }
           }
         }
+        for (const capId of ['homeconnect_remaining_time', 'localthings_remaining_minutes']) {
+          if (capId in caps) this.trackRun(`${id}|${capId}`, caps[capId]);
+        }
+        const run = (this.homey.settings.get(RUNS_KEY) || {})[id];
         devices.push({
           id, name: device.name, class: device.class, virtualClass: device.virtualClass || null, caps, titles, choices,
           available: device.available !== false,
+          run: run && !run.ended ? { longest: run.longest } : null,
         });
       } catch (err) {
         devices.push({ id, name: '?', missing: true, caps: {}, titles: {} });
