@@ -244,7 +244,20 @@
       var dt = titleOf(d, 'homeconnect_drying_target'); if (dt) out.push(dt);
       return out;
     }
-    function progressOf(d) { return num(val(d, 'homeconnect_program_progress') != null ? val(d, 'homeconnect_program_progress') : val(d, 'localthings_progress')); }
+    // The progress the appliance gives; when it gives none or 0 % while it runs (a dryer drying by sensor), worked out:
+    // elapsed ÷ (elapsed + remaining), else from the longest remaining time of this run (kept by the app). Worked out
+    // means estimated: shown with ≈, and not at all while it is still 0.
+    function progressOf(d) {
+      var given = num(val(d, 'homeconnect_program_progress') != null ? val(d, 'homeconnect_program_progress') : val(d, 'localthings_progress'));
+      if (given != null && given > 0) return given;
+      var remaining = remainingOf(d), elapsed = num(val(d, 'homeconnect_elapsed_time'));
+      var est = null;
+      if (remaining != null && elapsed != null && elapsed > 0) est = elapsed / (elapsed + remaining) * 100;
+      else if (remaining != null && d.run && d.run.longest > 0) est = (1 - remaining / d.run.longest) * 100;
+      if (est == null || !(est >= 1)) return given != null && given > 0 ? given : null;
+      d.estimated = true;
+      return Math.min(99, est);
+    }
     function remainingOf(d) { return num(val(d, 'homeconnect_remaining_time') != null ? val(d, 'homeconnect_remaining_time') : val(d, 'localthings_remaining_minutes')); }
 
     // ---- Formatting ----
@@ -403,7 +416,7 @@
       var eyebrow = null, headline = esc(word), sub = [];
       var isWord = true;
       if (st === 'running' || st === 'paused') {
-        eyebrow = Homey.__(STATE_KEYS[st]) + (progress != null ? ' · ' + Math.round(progress) + '%' : '');
+        eyebrow = Homey.__(STATE_KEYS[st]) + (progress != null ? ' · ' + (d.estimated ? '≈ ' : '') + Math.round(progress) + '%' : '');
         if (remaining != null) isWord = false;
         if (remaining != null) headline = esc(hm(remaining)) + '<small>' + esc(remaining >= 60 ? Homey.__('appl_hours') : Homey.__('appl_min')) + '</small>';
         if (remaining != null && remaining > 0) sub.push(esc(Homey.__('appl_done_at')) + ' <b>' + esc(clock(remaining)) + '</b>');
