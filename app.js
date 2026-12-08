@@ -34,6 +34,10 @@ const APPLIANCE_COMMANDS = { onoff: [true, false], localthings_cycle_control: ['
 const APPLIANCE_CHOICES = ['homeconnect_drying_target'];
 // Device classes the TV widget may control (setTvValue)
 const MEDIA_CLASSES = ['tv', 'speaker', 'amplifier', 'tvbox', 'mediaplayer', 'remote', 'settopbox'];
+// devices the TV, Music and Robot vacuum widgets may set values of (what the device marks settable, checked)
+const PLAYER_CLASSES = [...MEDIA_CLASSES, 'vacuumcleaner'];
+// a robot vacuum's wear in its settings (the Xiaomi app: the part of the lifetime used, in %)
+const WEAR_SETTINGS = { main_brush_work_time: 'main_brush', side_brush_work_time: 'side_brush', filter_work_time: 'filter' };
 const SETTABLE = [...CONTROL_CAPABILITIES.filter((c) => !READ_ONLY.includes(c)), ...ACTION_CAPABILITIES];
 const ICONS_KEY = 'icons';
 const TV_INPUTS_KEY = 'tvInputs';
@@ -702,6 +706,35 @@ class CompactWidgetsApp extends Homey.App {
     return entry;
   }
 
+  /** Robot vacuums: their values as for the TV widget, and what is left of the brushes and filter (from the settings). */
+  async getVacuumState(ids) {
+    const state = await this.getTvState(ids, false, []);
+    for (const d of state.devices) {
+      if (d.missing) continue;
+      d.wear = [];
+      try {
+        const found = {};
+        const walk = (x) => {
+          if (Array.isArray(x)) return x.forEach(walk);
+          if (!x || typeof x !== 'object') return null;
+          if (typeof x.id === 'string' && x.id in WEAR_SETTINGS && 'value' in x) found[x.id] = x.value;
+          if (x.children) walk(x.children);
+          return null;
+        };
+        const settings = await this.api.devices.getDeviceSettingsObj({ id: d.id });
+        walk(Array.isArray(settings) ? settings : Object.values(settings || {}));
+        // only these three values leave the app: never the device's other settings (its token, address …)
+        for (const [id, name] of Object.entries(WEAR_SETTINGS)) {
+          const used = parseFloat(String(found[id] ?? ''));
+          if (Number.isFinite(used)) d.wear.push({ id: name, left: Math.max(0, Math.min(100, 100 - used)) });
+        }
+      } catch (err) {
+        // no settings to read: no wear
+      }
+    }
+    return state;
+  }
+
   /** Speakers for the Music widget: as the TV widget, with Sonos favourites and playlists, and the album cover. */
   async getMusicState(ids, retry = false) {
     return this.getTvState(ids, retry, ['favorite', 'playlist'], true);
@@ -768,7 +801,7 @@ class CompactWidgetsApp extends Homey.App {
     if (!deviceId || typeof capability !== 'string' || capability.length > 100) throw new Error('Not allowed');
     const device = await this.api.devices.getDevice({ id: deviceId });
     const kind = device.virtualClass || device.class;
-    if (!MEDIA_CLASSES.includes(kind) && !MEDIA_CLASSES.includes(device.class)) throw new Error('Not allowed');
+    if (!PLAYER_CLASSES.includes(kind) && !PLAYER_CLASSES.includes(device.class)) throw new Error('Not allowed');
     const cap = device.capabilitiesObj && device.capabilitiesObj[capability];
     if (!cap || cap.setable !== true) throw new Error('Not allowed');
     if (cap.type === 'boolean' && typeof value !== 'boolean') throw new Error('Not allowed');

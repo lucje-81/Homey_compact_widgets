@@ -17,6 +17,7 @@ this app puts **several gauges in one widget**, so a full energy dashboard fits 
 | **Appliances** | Washer, dryer, dishwasher: state, time left, program, start / pause / stop |
 | **TV** | Power, volume, channel, media, the inputs (HDMI …) and apps (Netflix, YouTube …) |
 | **Music** | Speakers (Sonos): album cover, controls, volume, Sonos favourites and playlists |
+| **Robot vacuum** | The robot driving its lanes or in its dock, battery, start / back to the dock, mode, suction, water, wear |
 | **Space** | Empty room, a line or a heading, to line up columns |
 
 Every widget follows Homey's light and dark theme, keeps its height (controls stay, dimmed, instead of folding away),
@@ -144,6 +145,20 @@ A card per speaker; built on the standard speaker capabilities, so it works for 
 - **Favourites** and **Playlists** from the Sonos app's Flow cards (*Play the favourite*, *Play the playlist*), each on one
   line that scrolls sideways (finger or mouse wheel), so the card keeps its height; each row can be hidden in the settings
 
+## Robot vacuum widget (v0.23)
+
+A card per robot vacuum, on Homey's standard values (on/off, battery), with extras for the Xiaomi app (Viomi).
+
+- The robot seen from above: driving its lanes while it cleans (drops behind it when it mops), in its dock otherwise
+  with a flash while it charges; the battery as the ring
+- State: cleaning, mopping, charging, in the dock, battery low (off means the robot went home: the Xiaomi app sends
+  it to its dock)
+- One big button: **Start**, or **Back to the dock** while it cleans
+- The mode as buttons (Viomi: vacuum, vacuum and mop, mop)
+- Suction (quiet, standard, medium, turbo) and water (low, medium, high) shown as levels; not settable, as the Xiaomi
+  app passes these on wrongly to the robot
+- What is left of the main brush, side brush and filter, from the device settings (only these three are read out)
+
 ## Space widget (v0.18)
 
 Empty space between widgets, to line up columns or split a dashboard into blocks.
@@ -184,7 +199,7 @@ To update later: `git pull`, then `homey app install`.
 - `widgets/gauges/`: the gauges widget (`public/index.html`, `public/gauge.js`)
 - `widgets/controls/`, `widgets/climate/`, `widgets/flows/`: lights and switches, climate and covers, flow buttons
 - `widgets/energy/`, `widgets/heating/`, `widgets/charger/`, `widgets/appliances/`: inverter and battery, boiler, EV charger, appliances
-- `widgets/tv/`, `widgets/music/`, `widgets/spacer/`: TV, music, space
+- `widgets/tv/`, `widgets/music/`, `widgets/vacuum/`, `widgets/spacer/`: TV, music, robot vacuum, space
 - Each widget's `api.js` calls the app (`app.js`), which checks every change against the device before sending it
 - `settings/index.html`: panel editor with live preview
 - `settings/gauge.js`: copy of `widgets/gauges/public/gauge.js` (`npm run sync-gauge` after changing the renderer)
