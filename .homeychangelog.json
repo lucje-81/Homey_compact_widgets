@@ -186,5 +186,9 @@
   "0.22.1": {
     "en": "Appliances: a progress for dryers that report 0 % (from the elapsed and remaining time), marked with ≈",
     "nl": "Huishoudtoestellen: voortgang ook bij drogers die 0 % melden (uit de verstreken en resterende tijd), met ≈"
+  },
+  "0.23.0": {
+    "en": "New Robot vacuum widget: state, battery, start / back to the dock, mode, suction, water and wear of brushes and filter",
+    "nl": "Nieuwe widget Robotstofzuiger: toestand, accu, start / terug naar het dock, modus, zuigkracht, water en slijtage van borstels en filter"
   }
 }
