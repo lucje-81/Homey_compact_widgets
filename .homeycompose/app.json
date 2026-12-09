@@ -1,6 +1,6 @@
 {
   "id": "compact.widgets",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -64,6 +64,10 @@
     "importSettings": {
       "method": "POST",
       "path": "/import"
+    },
+    "getGates": {
+      "method": "GET",
+      "path": "/gates"
     }
   }
 }

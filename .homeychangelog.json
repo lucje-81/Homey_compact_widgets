@@ -190,5 +190,9 @@
   "0.23.0": {
     "en": "New Robot vacuum widget: state, battery, start / back to the dock, mode, suction, water and wear of brushes and filter",
     "nl": "Nieuwe widget Robotstofzuiger: toestand, accu, start / terug naar het dock, modus, zuigkracht, water en slijtage van borstels en filter"
+  },
+  "0.23.1": {
+    "en": "Gate states also available to the web dashboard (car app)",
+    "nl": "Toestand van de poorten ook beschikbaar voor het webdashboard (auto-app)"
   }
 }
