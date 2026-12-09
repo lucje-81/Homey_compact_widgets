@@ -33,6 +33,20 @@ const APPLIANCE_COMMANDS = { onoff: [true, false], localthings_cycle_control: ['
 // Choice lists the widget may set, when the device marks them settable (the value must be one of its own options)
 const APPLIANCE_CHOICES = ['homeconnect_drying_target'];
 // Device classes the TV widget may control (setTvValue)
+// Where the sun is reckoned for a Homey without a location: its time zone's main city
+const TZ_PLACES = {
+  'Europe/Brussels': [50.85, 4.35], 'Europe/Amsterdam': [52.37, 4.9], 'Europe/Luxembourg': [49.61, 6.13], 'Europe/Paris': [48.86, 2.35],
+  'Europe/Berlin': [52.52, 13.4], 'Europe/London': [51.51, -0.13], 'Europe/Dublin': [53.35, -6.26], 'Europe/Madrid': [40.42, -3.7],
+  'Europe/Lisbon': [38.72, -9.14], 'Europe/Rome': [41.9, 12.5], 'Europe/Zurich': [47.37, 8.54], 'Europe/Vienna': [48.21, 16.37],
+  'Europe/Prague': [50.08, 14.44], 'Europe/Warsaw': [52.23, 21.01], 'Europe/Copenhagen': [55.68, 12.57], 'Europe/Oslo': [59.91, 10.75],
+  'Europe/Stockholm': [59.33, 18.07], 'Europe/Helsinki': [60.17, 24.94], 'Europe/Budapest': [47.5, 19.04], 'Europe/Athens': [37.98, 23.73],
+  'Europe/Bucharest': [44.43, 26.1], 'Europe/Sofia': [42.7, 23.32], 'Europe/Zagreb': [45.81, 15.98], 'Europe/Ljubljana': [46.06, 14.51],
+  'Europe/Bratislava': [48.15, 17.11], 'Europe/Tallinn': [59.44, 24.75], 'Europe/Riga': [56.95, 24.11], 'Europe/Vilnius': [54.69, 25.28],
+  'Europe/Istanbul': [41.01, 28.98], 'Atlantic/Reykjavik': [64.15, -21.94], 'America/New_York': [40.71, -74.01], 'America/Chicago': [41.88, -87.63],
+  'America/Denver': [39.74, -104.99], 'America/Los_Angeles': [34.05, -118.24], 'America/Toronto': [43.65, -79.38], 'Australia/Sydney': [-33.87, 151.21],
+  'Australia/Melbourne': [-37.81, 144.96], 'Pacific/Auckland': [-36.85, 174.76], 'Africa/Johannesburg': [-26.2, 28.05],
+};
+
 const MEDIA_CLASSES = ['tv', 'speaker', 'amplifier', 'tvbox', 'mediaplayer', 'remote', 'settopbox'];
 // devices the TV, Music and Robot vacuum widgets may set values of (what the device marks settable, checked)
 const PLAYER_CLASSES = [...MEDIA_CLASSES, 'vacuumcleaner'];
@@ -82,6 +96,21 @@ class CompactWidgetsApp extends Homey.App {
     this.variableValues = {}; // variable id -> value
 
     this.api = await HomeyAPI.createAppAPI({ homey: this.homey });
+    // Homey's location as its settings hold it (Settings → Location), asked of its API: a Self-Hosted Server does not
+    // always give it to apps directly. Asked again every few hours, in case it is set later.
+    this.apiLocation = null;
+    const readLocation = async () => {
+      try {
+        const option = await this.api.geolocation.getOptionLocation();
+        const v = (option && option.value) || option || {};
+        const lat = Number(v.latitude ?? v.lat), lon = Number(v.longitude ?? v.lng ?? v.lon);
+        this.apiLocation = Number.isFinite(lat) && Number.isFinite(lon) && (lat || lon) ? { lat, lon } : null;
+      } catch (err) {
+        this.apiLocation = null;
+      }
+    };
+    readLocation();
+    this.homey.setInterval(readLocation, 6 * 3600 * 1000);
 
     this.homey.settings.on('set', (key) => {
       if (key === GATES_KEY) this.setupGates().catch((err) => this.error('gates', err));
@@ -385,6 +414,13 @@ class CompactWidgetsApp extends Homey.App {
       const lat = this.homey.geolocation.getLatitude(), lon = this.homey.geolocation.getLongitude();
       if (typeof lat === 'number' && typeof lon === 'number' && (lat || lon)) return { lat, lon };
     } catch (err) { /* no location */ }
+    if (this.apiLocation) return this.apiLocation;
+    // No location (a Homey Self-Hosted Server has none of its own): the capital of its time zone, close enough for
+    // the sun (a few minutes off at most within a country)
+    try {
+      const zone = this.homey.clock.getTimezone();
+      if (TZ_PLACES[zone]) return { lat: TZ_PLACES[zone][0], lon: TZ_PLACES[zone][1], approx: true };
+    } catch (err) { /* no time zone */ }
     return null;
   }
 
