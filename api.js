@@ -20,6 +20,11 @@ module.exports = {
     return homey.app.importSettings(body);
   },
 
+  // The gates' states (closed, opening, open, closing, stopped), for the web dashboard's car app
+  async getGates({ homey }) {
+    return homey.app.gatesPublic();
+  },
+
   async getInfo({ homey }) {
     return { language: homey.app.getLanguage() };
   },
