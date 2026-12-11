@@ -41,6 +41,8 @@
     "style_gauge": "Wijzerplaat",
     "style_hbar": "Balk horizontaal",
     "style_vbar": "Balk verticaal",
+    "style_switch": "Schakelaar",
+    "style_select": "Keuzelijst",
     "tabGauges": "Meters en balken",
     "tabIcons": "Iconen",
     "iconsTitle": "Iconen in de klimaatwidget",
@@ -79,6 +81,7 @@
     "gate_stopped": "Staat half open",
     "gate_unknown": "Onbekend",
     "adjustable": "instelbaar (slepen, − en +)",
+    "adjustableChoice": "instelbaar (tikken of kiezen)",
     "step": "Stap",
     "linkVariable": "Ook in variabele",
     "linkNone": "Geen"

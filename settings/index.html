@@ -126,7 +126,19 @@
     }
 
     // Sensible defaults when a value is chosen
+    // on/off and enum values: a switch or a choice list, nothing of a scale
+    function kind(c) { return c && (c.type === 'boolean' || c.type === 'enum') ? c.type : 'number'; }
     function defaults(g, c, d) {
+      g.deviceName = d.name;
+      if (kind(c) !== 'number') {
+        g.title = c.title;
+        g.style = kind(c) === 'boolean' ? 'switch' : 'select';
+        g.choices = c.choices || undefined;
+        g.adjustable = !!c.setable;
+        return;
+      }
+      if (g.style === 'switch' || g.style === 'select') g.style = 'gauge';
+      delete g.choices;
       var units = c.units || '';
       g.title = c.title;
       g.unit = units;
@@ -181,7 +193,9 @@
       var d = device(g.deviceId);
       if (!d) return '<option value="">-</option>';
       return '<option value="">' + esc(t('chooseValue')) + '</option>' + d.capabilities.map(function (c) {
-        var now = CompactGauge.format(c.value, { unit: c.units }, language);
+        var now = kind(c) === 'boolean' ? (c.value === true ? H.__('on') : c.value === false ? H.__('off') : '–')
+          : kind(c) === 'enum' ? CompactGauge.choiceTitle({ choices: c.choices }, c.value)
+            : CompactGauge.format(c.value, { unit: c.units }, language);
         return '<option value="' + esc(c.id) + '"' + (c.id === g.capability ? ' selected' : '') + '>'
           + esc(c.title) + ' (' + esc(now) + ')</option>';
       }).join('');
@@ -194,8 +208,9 @@
       }).join('');
     }
 
-    function styleOptions(sel) {
-      return ['gauge', 'hbar', 'vbar'].map(function (s) {
+    function styleOptions(sel, c) {
+      var styles = kind(c) === 'boolean' ? ['switch'] : kind(c) === 'enum' ? ['select'] : ['gauge', 'hbar', 'vbar'];
+      return styles.map(function (s) {
         return '<option value="' + s + '"' + (s === (sel || 'gauge') ? ' selected' : '') + '>' + esc(t('style_' + s)) + '</option>';
       }).join('');
     }
@@ -223,7 +238,8 @@
         if (expanded !== i) {
           var d = device(g.deviceId);
           var c = cap(g);
-          var sum = [t('style_' + (g.style || 'gauge')), d ? d.name : t('chooseDevice'), c ? c.title : '', (g.min + ' – ' + g.max + ' ' + (g.unit || '')).trim()]
+          var scale = g.style === 'switch' || g.style === 'select' ? '' : (g.min + ' – ' + g.max + ' ' + (g.unit || '')).trim();
+          var sum = [t('style_' + (g.style || 'gauge')), d ? d.name : t('chooseDevice'), c ? c.title : '', scale]
             .filter(Boolean).join(' · ');
           html += '<div class="gauge-edit collapsed" data-i="' + i + '" data-a="open"><div class="head">'
             + '<div class="sum" data-a="open"><b data-a="open">' + esc(g.title || t('titleField')) + '</b><small data-a="open">' + esc(sum) + '</small></div>'
@@ -234,10 +250,13 @@
           + '<div class="head"><input data-f="title" value="' + esc(g.title || '') + '" placeholder="' + esc(t('titleField')) + '">'
           + buttons + '<button class="small" data-a="close">' + esc(t('done')) + '</button></div>'
           + '<div class="fields">'
-          + '<label>' + esc(t('display')) + '<select data-f="style">' + styleOptions(g.style) + '</select></label>'
+          + '<label>' + esc(t('display')) + '<select data-f="style">' + styleOptions(g.style, cap(g)) + '</select></label>'
           + '<label>' + esc(t('device')) + '<select data-f="deviceId">' + deviceOptions(g.deviceId) + '</select></label>'
           + '<label>' + esc(t('value')) + '<select data-f="capability">' + capOptions(g) + '</select></label>'
-          + '<label>' + esc(t('min')) + '<input type="number" data-f="min" value="' + esc(g.min) + '"></label>'
+          + ((g.style === 'switch' || g.style === 'select')
+            ? (cap(g) && cap(g).setable ? '<label class="check"><input type="checkbox" data-f="adjustable"' + (g.adjustable ? ' checked' : '') + '> ' + esc(t('adjustableChoice')) + '</label>' : '')
+            : ''
+            + '<label>' + esc(t('min')) + '<input type="number" data-f="min" value="' + esc(g.min) + '"></label>'
           + '<label>' + esc(t('max')) + '<input type="number" data-f="max" value="' + esc(g.max) + '"></label>'
           + '<label>' + esc(t('colors')) + '<select data-f="scheme">' + schemeOptions(g.scheme) + '</select></label>'
           + '<label>' + esc(t('unit')) + '<input data-f="unit" value="' + esc(g.unit || '') + '"></label>'
@@ -249,7 +268,7 @@
           + (cap(g) && cap(g).setable
             ? '<label class="check"><input type="checkbox" data-f="adjustable"' + (g.adjustable ? ' checked' : '') + '> ' + esc(t('adjustable')) + '</label>'
               + (g.adjustable ? '<label>' + esc(t('step')) + '<input type="number" min="0" step="any" data-f="step" value="' + esc(g.step == null ? '' : g.step) + '" placeholder="' + esc(t('auto')) + '"></label>' : '')
-            : '')
+            : ''))
           + '</div></div>';
       });
       html += '<button id="addGauge">+ ' + esc(t('addGauge')) + '</button>';
