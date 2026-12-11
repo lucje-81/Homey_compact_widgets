@@ -282,5 +282,7 @@
   "vac_w_high": "Hoog",
   "vac_main_brush": "Hoofdborstel",
   "vac_side_brush": "Zijborstel",
-  "vac_filter": "Filter"
+  "vac_filter": "Filter",
+  "variables": "Variabelen",
+  "logic": "Logica"
 }

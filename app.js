@@ -70,6 +70,8 @@ const GATES_KEY = 'gates';
 const GATE_STATES = ['closed', 'opening', 'open', 'closing', 'stopped', 'unknown'];
 const DEFAULT_TRAVEL = 15; // seconds a gate takes from end to end, when not set
 const VARIABLE_POLL_MS = 2000;
+// A gauge on a Logic variable (number) has this as its deviceId and the variable's id as its capability
+const LOGIC_DEVICE = 'logic';
 
 /**
  * Compact Widgets
@@ -302,6 +304,20 @@ class CompactWidgetsApp extends Homey.App {
       }
     }
 
+    // Logic variables: not a device, read every few seconds
+    const varKeys = [...wanted].filter((k) => k.startsWith(`${LOGIC_DEVICE}|`));
+    for (const k of varKeys) wanted.delete(k);
+    for (const k of Object.keys(this.values)) {
+      if (k.startsWith(`${LOGIC_DEVICE}|`) && !varKeys.includes(k)) delete this.values[k];
+    }
+    this.gaugeVarKeys = varKeys;
+    if (this.gaugeVarPoll) this.homey.clearInterval(this.gaugeVarPoll);
+    this.gaugeVarPoll = null;
+    if (varKeys.length > 0) {
+      await this.pollGaugeVariables(true);
+      this.gaugeVarPoll = this.homey.setInterval(() => this.pollGaugeVariables().catch(() => {}), VARIABLE_POLL_MS);
+    }
+
     for (const [key, instance] of this.instances) {
       if (wanted.has(key)) continue;
       try {
@@ -327,6 +343,18 @@ class CompactWidgetsApp extends Homey.App {
         this.error(`Could not subscribe to ${key}: ${err.message}`);
         this.values[key] = null;
       }
+    }
+  }
+
+  /** Values of the Logic variables shown on gauges; a change goes to the widgets like a device value. */
+  async pollGaugeVariables(first) {
+    const variables = await this.api.logic.getVariables().catch(() => null);
+    if (!variables) return;
+    for (const key of this.gaugeVarKeys || []) {
+      const variable = variables[key.split('|')[1]];
+      const value = variable && variable.type === 'number' ? variable.value : null;
+      if (first) this.values[key] = value;
+      else if (value !== this.values[key]) this.onValue(key, value);
     }
   }
 
@@ -370,6 +398,7 @@ class CompactWidgetsApp extends Homey.App {
     const panel = this.getPanels().find((p) => p.id === panelId);
     const gauge = panel && (panel.gauges || [])[Number(index)];
     if (!gauge || !gauge.adjustable || typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Not allowed');
+    if (gauge.deviceId === LOGIC_DEVICE) return this.setGaugeVariable(gauge, value);
     const device = await this.api.devices.getDevice({ id: gauge.deviceId });
     const cap = device.capabilitiesObj && device.capabilitiesObj[gauge.capability];
     if (!cap || cap.setable !== true || cap.type !== 'number') throw new Error('Not allowed');
@@ -381,6 +410,21 @@ class CompactWidgetsApp extends Homey.App {
     if (step) v = Math.round(v / step) * step;
     v = Number(v.toFixed(6));
     await this.api.devices.setCapabilityValue({ deviceId: gauge.deviceId, capabilityId: gauge.capability, value: v });
+    return { value: v };
+  }
+
+  /** An adjustable gauge on a Logic variable: only a number variable, within the gauge's min and max, on its step. */
+  async setGaugeVariable(gauge, value) {
+    const variable = await this.api.logic.getVariable({ id: gauge.capability });
+    if (!variable || variable.type !== 'number') throw new Error('Not allowed');
+    const min = Number(gauge.min);
+    const max = Number(gauge.max);
+    let v = value;
+    if (Number.isFinite(min) && Number.isFinite(max)) v = Math.min(Math.max(min, max), Math.max(Math.min(min, max), v));
+    if (Number(gauge.step) > 0) v = Math.round(v / Number(gauge.step)) * Number(gauge.step);
+    v = Number(v.toFixed(6));
+    await this.api.logic.updateVariable({ id: variable.id, variable: { value: v } });
+    this.onValue(CompactWidgetsApp.key(gauge), v);
     return { value: v };
   }
 
@@ -954,11 +998,17 @@ class CompactWidgetsApp extends Homey.App {
   }
 
   async getDevices() {
-    const [devices, zones] = await Promise.all([
+    const [devices, zones, variables] = await Promise.all([
       this.api.devices.getDevices(),
       this.api.zones.getZones().catch(() => ({})),
+      this.api.logic.getVariables().catch(() => ({})),
     ]);
-    return Object.values(devices)
+    // the number variables of Logic, as one "device" at the top of the list
+    const numbers = Object.values(variables || {}).filter((v) => v && v.type === 'number')
+      .sort((x, y) => x.name.localeCompare(y.name))
+      .map((v) => ({ id: v.id, title: v.name, units: '', value: v.value, setable: true, variable: true }));
+    const logic = numbers.length ? [{ id: LOGIC_DEVICE, name: this.homey.__('variables'), zone: this.homey.__('logic'), capabilities: numbers }] : [];
+    return logic.concat(Object.values(devices)
       .map((device) => ({
         id: device.id,
         name: device.name,
@@ -978,7 +1028,7 @@ class CompactWidgetsApp extends Homey.App {
           })),
       }))
       .filter((d) => d.capabilities.length > 0)
-      .sort((a, b) => (a.zone + a.name).localeCompare(b.zone + b.name));
+      .sort((a, b) => (a.zone + a.name).localeCompare(b.zone + b.name)));
   }
 
 }
