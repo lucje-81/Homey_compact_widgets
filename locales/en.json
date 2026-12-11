@@ -282,5 +282,7 @@
   "vac_w_high": "High",
   "vac_main_brush": "Main brush",
   "vac_side_brush": "Side brush",
-  "vac_filter": "Filter"
+  "vac_filter": "Filter",
+  "variables": "Variables",
+  "logic": "Logic"
 }
