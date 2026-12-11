@@ -187,6 +187,13 @@
       }).join('');
     }
 
+    function variableOptions(sel) {
+      var logic = device('logic');
+      return '<option value="">' + esc(t('linkNone')) + '</option>' + (logic ? logic.capabilities : []).map(function (c) {
+        return '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.title) + '</option>';
+      }).join('');
+    }
+
     function styleOptions(sel) {
       return ['gauge', 'hbar', 'vbar'].map(function (s) {
         return '<option value="' + s + '"' + (s === (sel || 'gauge') ? ' selected' : '') + '>' + esc(t('style_' + s)) + '</option>';
@@ -236,6 +243,8 @@
           + '<label>' + esc(t('unit')) + '<input data-f="unit" value="' + esc(g.unit || '') + '"></label>'
           + '<label>' + esc(t('decimals')) + '<input type="number" min="0" max="3" data-f="decimals" value="' + esc(g.decimals == null ? '' : g.decimals) + '" placeholder="' + esc(t('auto')) + '"></label>'
           + '<label class="check"><input type="checkbox" data-f="fromZero"' + (g.fromZero ? ' checked' : '') + '> ' + esc(t('fromZero')) + '</label>'
+          // a device value can be copied to a Logic number variable (the variable follows the value)
+          + (g.deviceId && g.deviceId !== 'logic' && g.capability ? '<label>' + esc(t('linkVariable')) + '<select data-f="linkVariable">' + variableOptions(g.linkVariable) + '</select></label>' : '')
           // adjustable: only for a value the device lets you set (a thermostat, dimmer, volume, charge current …)
           + (cap(g) && cap(g).setable
             ? '<label class="check"><input type="checkbox" data-f="adjustable"' + (g.adjustable ? ' checked' : '') + '> ' + esc(t('adjustable')) + '</label>'
@@ -271,6 +280,7 @@
       if (f === 'min' || f === 'max') v = Number(v);
       if (f === 'decimals') v = v === '' ? null : Math.max(0, Math.min(3, Number(v)));
       if (f === 'step') v = v === '' || !(Number(v) > 0) ? null : Number(v);
+      if (f === 'linkVariable') v = v || null;
       g[f] = v;
       // turned adjustable: the device's own step to start with
       if (f === 'adjustable' && v && g.step == null && cap(g) && cap(g).step > 0) g.step = cap(g).step;

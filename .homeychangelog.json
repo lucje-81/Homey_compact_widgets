@@ -1,4 +1,8 @@
 {
+  "0.26.0": {
+    "en": "Gauges widget: a device value can be linked to a Logic number variable, which then follows the value",
+    "nl": "Widget Meters: een toestelwaarde kan gekoppeld worden aan een getal-variabele van Logica, die dan de waarde volgt"
+  },
   "0.25.0": {
     "en": "Gauges widget: a gauge or bar can show a number variable of Logic, and set it when adjustable",
     "nl": "Widget Meters: een meter of balk kan een getal-variabele van Logica tonen, en die instellen als hij instelbaar is"

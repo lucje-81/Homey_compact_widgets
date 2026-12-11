@@ -79,7 +79,9 @@
     "gate_stopped": "Stopped halfway",
     "gate_unknown": "Unknown",
     "adjustable": "adjustable (drag, − and +)",
-    "step": "Step"
+    "step": "Step",
+    "linkVariable": "Also to variable",
+    "linkNone": "None"
   },
   "on": "On",
   "off": "Off",

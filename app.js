@@ -304,6 +304,17 @@ class CompactWidgetsApp extends Homey.App {
       }
     }
 
+    // Gauges on a device value with a linked Logic variable: the variable follows the value
+    this.linkedVars = {};
+    for (const panel of this.getPanels()) {
+      for (const gauge of panel.gauges || []) {
+        if (gauge.linkVariable && gauge.deviceId && gauge.deviceId !== LOGIC_DEVICE && gauge.capability) {
+          const k = CompactWidgetsApp.key(gauge);
+          (this.linkedVars[k] = this.linkedVars[k] || new Set()).add(gauge.linkVariable);
+        }
+      }
+    }
+
     // Logic variables: not a device, read every few seconds
     const varKeys = [...wanted].filter((k) => k.startsWith(`${LOGIC_DEVICE}|`));
     for (const k of varKeys) wanted.delete(k);
@@ -344,6 +355,22 @@ class CompactWidgetsApp extends Homey.App {
         this.values[key] = null;
       }
     }
+    for (const key of Object.keys(this.linkedVars)) await this.writeLinked(key, this.values[key]);
+  }
+
+  /** Copy a device value to the Logic variables linked to it (number variables only, only when different). */
+  async writeLinked(key, value) {
+    const ids = this.linkedVars && this.linkedVars[key];
+    if (!ids || typeof value !== 'number' || !Number.isFinite(value)) return;
+    for (const id of ids) {
+      try {
+        const variable = await this.api.logic.getVariable({ id });
+        if (!variable || variable.type !== 'number' || variable.value === value) continue;
+        await this.api.logic.updateVariable({ id, variable: { value } });
+      } catch (err) {
+        this.error(`Could not set variable ${id}: ${err.message}`);
+      }
+    }
   }
 
   /** Values of the Logic variables shown on gauges; a change goes to the widgets like a device value. */
@@ -360,6 +387,7 @@ class CompactWidgetsApp extends Homey.App {
 
   onValue(key, value) {
     this.values[key] = value;
+    if (this.linkedVars && this.linkedVars[key]) this.writeLinked(key, value).catch(() => {});
     this.trackRun(key, value);
     if (this.gateKeys.has(key)) {
       const sensorId = key.split('|')[0];
@@ -410,6 +438,7 @@ class CompactWidgetsApp extends Homey.App {
     if (step) v = Math.round(v / step) * step;
     v = Number(v.toFixed(6));
     await this.api.devices.setCapabilityValue({ deviceId: gauge.deviceId, capabilityId: gauge.capability, value: v });
+    await this.writeLinked(CompactWidgetsApp.key(gauge), v);
     return { value: v };
   }
 

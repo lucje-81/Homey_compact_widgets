@@ -79,7 +79,9 @@
     "gate_stopped": "Staat half open",
     "gate_unknown": "Onbekend",
     "adjustable": "instelbaar (slepen, − en +)",
-    "step": "Stap"
+    "step": "Stap",
+    "linkVariable": "Ook in variabele",
+    "linkNone": "Geen"
   },
   "on": "Aan",
   "off": "Uit",

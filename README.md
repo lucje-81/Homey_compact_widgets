@@ -28,6 +28,7 @@ and never shows a scrollbar: it tells the dashboard its height, and extra height
 - Several gauges in one widget, for **any device** in your Homey (Growatt, P1 meter, EV charger, thermostats, …)
 - Per item a **display**: gauge, **horizontal bar** (full width, title and value above the bar) or **vertical bar** (in the grid, like a gauge); mix them in one panel
 - **Logic variables**: besides device values, the number variables of Homey Logic can be shown, under *Logic → Variables* at the top of the device list (read every 2 seconds). Made adjustable, the widget sets the variable, within the gauge's min and max, so a flow can react to it
+- **Also to variable**: a device value can be linked to a Logic number variable; the app keeps the variable equal to the value (when the device changes it, and when you set it on the widget), also while no dashboard is open
 - **Adjustable**: for a value the device lets you set (thermostat set point, dimmer, volume, charge current …) tick *adjustable* and the item gets a knob to drag (or tap the scale) and − / + buttons; the value is sent when you let go, or once after a few quick taps. *Step* sets the size of one step (empty: the device's own step, else about 1/50 of the scale). The app only sets a gauge marked adjustable, only a value the device marks settable, within the gauge's min and max
 - **Gauges per row**: automatic (as many as fit), or fixed 1, 2, 3, 4 or 6
 - **Size**: small, medium or large
