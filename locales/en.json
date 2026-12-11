@@ -77,7 +77,9 @@
     "gate_open": "Open",
     "gate_closing": "Closing",
     "gate_stopped": "Stopped halfway",
-    "gate_unknown": "Unknown"
+    "gate_unknown": "Unknown",
+    "adjustable": "adjustable (drag, − and +)",
+    "step": "Step"
   },
   "on": "On",
   "off": "Off",

@@ -17,7 +17,7 @@
   <script>
     // Minimum gauge width per size, used by the "Automatic" column setting
     var MIN_WIDTH = { S: 70, M: 96, L: 130 };
-    var state = { panel: null, values: {}, settings: {}, ready: false, lastHeight: 0, language: undefined };
+    var state = { panel: null, values: {}, settings: {}, ready: false, lastHeight: 0, language: undefined, hold: {}, drag: null, timers: {} };
 
     function key(g) { return g.deviceId + '|' + g.capability; }
 
@@ -49,7 +49,7 @@
       if (state.settings.show_title !== false) html += '<div class="panel-title">' + CompactGauge.esc(p.name) + '</div>';
       html += '<div class="cg-grid size-' + (state.settings.size || 'M') + '" style="grid-template-columns:repeat(' + columns(cellCount(gauges)) + ',minmax(0,1fr))">';
       gauges.forEach(function (g, i) {
-        html += CompactGauge.item(g, state.values[key(g)], state.language, 'g' + i);
+        html += CompactGauge.item(g, shown(g), state.language, 'g' + i);
       });
       html += '</div>';
       root.innerHTML = html;
@@ -63,10 +63,108 @@
         var k = key(g);
         if (!(k in batch)) return;
         state.values[k] = batch[k];
-        var el = document.getElementById('g' + i);
-        if (el) el.outerHTML = CompactGauge.item(g, batch[k], state.language, 'g' + i);
+        redraw(i);
       });
     }
+
+    // ---- Adjustable gauges: drag the knob (or tap the scale), − and + for a step; sent when let go ----
+
+    // the value to show: the one being set (until Homey has it, or a few seconds), else the device's
+    function shown(g) {
+      var h = state.hold[key(g)];
+      if (h && Date.now() < h.until && !(state.values[key(g)] === h.value && !h.dragging)) return h.value;
+      return state.values[key(g)];
+    }
+    function redraw(i) {
+      var g = state.panel.gauges[i], el = document.getElementById('g' + i);
+      if (el) el.outerHTML = CompactGauge.item(g, shown(g), state.language, 'g' + i);
+    }
+    function stepOf(g) {
+      if (Number(g.step) > 0) return Number(g.step);
+      // about 50 steps over the scale, never finer than the decimals shown
+      var range = Math.abs(Number(g.max) - Number(g.min)) || 1, raw = range / 50;
+      if (g.decimals != null && g.decimals !== '') raw = Math.max(raw, Math.pow(10, -Number(g.decimals)));
+      var p = Math.pow(10, Math.floor(Math.log10(raw)));
+      return [1, 2, 5, 10].map(function (m) { return m * p; }).find(function (v) { return v >= raw; });
+    }
+    function clampRound(g, v) {
+      var min = Number(g.min), max = Number(g.max), st = stepOf(g);
+      v = Math.round(v / st) * st;
+      return Number(Math.min(Math.max(v, Math.min(min, max)), Math.max(min, max)).toFixed(6));
+    }
+    // where on the gauge the finger is, as a fraction of its scale
+    function fractionAt(i, e) {
+      var g = state.panel.gauges[i], el = document.getElementById('g' + i);
+      if (!el) return null;
+      if (g.style === 'hbar') {
+        var r = el.querySelector('.cg-track').getBoundingClientRect();
+        return (e.clientX - r.left) / r.width;
+      }
+      var svg = el.querySelector('svg'), pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      var p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      if (g.style === 'vbar') return (112 - p.y) / 88;
+      var dx = p.x - 60, dy = 58 - p.y;
+      var a = dy < 0 ? (dx < 0 ? Math.PI : 0) : Math.atan2(dy, dx);
+      return 1 - a / Math.PI;
+    }
+    function preview(i, v, dragging) {
+      var g = state.panel.gauges[i];
+      state.hold[key(g)] = { value: v, until: Date.now() + 6000, dragging: dragging };
+      redraw(i);
+    }
+    function sendSoon(i, wait) {
+      var g = state.panel.gauges[i], k = key(g);
+      clearTimeout(state.timers[k]);
+      state.timers[k] = setTimeout(function () {
+        var h = state.hold[k];
+        if (!h) return;
+        h.dragging = false;
+        h.until = Date.now() + 6000;
+        Homey.api('POST', '/set', { panelId: state.panel.id, index: i, value: h.value })
+          .then(function (r) { if (r && typeof r.value === 'number') { h.value = r.value; redraw(i); } })
+          .catch(function () { delete state.hold[k]; redraw(i); });
+      }, wait);
+    }
+    function itemIndex(target) {
+      var el = target.closest && target.closest('.cg-adj[id]');
+      return el ? Number(el.id.slice(1)) : -1;
+    }
+    var rootEl = document.getElementById('root');
+    rootEl.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.cg-step')) return;
+      var i = itemIndex(e.target);
+      if (i < 0 || !e.target.closest('svg, .cg-track')) return;
+      e.preventDefault();
+      state.drag = { i: i, id: e.pointerId };
+      rootEl.setPointerCapture(e.pointerId);
+      var g = state.panel.gauges[i], f = fractionAt(i, e);
+      if (f != null) preview(i, clampRound(g, Number(g.min) + Math.max(0, Math.min(1, f)) * (Number(g.max) - Number(g.min))), true);
+    });
+    rootEl.addEventListener('pointermove', function (e) {
+      if (!state.drag || e.pointerId !== state.drag.id) return;
+      var i = state.drag.i, g = state.panel.gauges[i], f = fractionAt(i, e);
+      if (f != null) preview(i, clampRound(g, Number(g.min) + Math.max(0, Math.min(1, f)) * (Number(g.max) - Number(g.min))), true);
+    });
+    function endDrag(e) {
+      if (!state.drag || e.pointerId !== state.drag.id) return;
+      var i = state.drag.i;
+      state.drag = null;
+      sendSoon(i, 0);
+    }
+    rootEl.addEventListener('pointerup', endDrag);
+    rootEl.addEventListener('pointercancel', endDrag);
+    rootEl.addEventListener('click', function (e) {
+      var b = e.target.closest('.cg-step');
+      if (!b) return;
+      var i = itemIndex(b);
+      if (i < 0) return;
+      var g = state.panel.gauges[i], now = Number(shown(g));
+      if (!isFinite(now)) now = Number(g.min);
+      preview(i, clampRound(g, now + Number(b.getAttribute('data-step')) * stepOf(g)), false);
+      // several taps quickly: sent once, after the last
+      sendSoon(i, 700);
+    });
 
     // The page's full height: down to the bottom of its content, with whatever padding or margin Homey's widget page
     // gives html and body (not in body.scrollHeight alone), so no scroll bar appears

@@ -1,4 +1,8 @@
 {
+  "0.24.0": {
+    "en": "Gauges widget: gauges and bars can be adjustable, for values the device lets you set (thermostat, dimmer, volume …): drag the knob or use − and +",
+    "nl": "Widget Meters: meters en balken kunnen instelbaar zijn, voor waarden die het toestel laat instellen (thermostaat, dimmer, volume …): sleep de knop of gebruik − en +"
+  },
   "0.19.1": {
     "en": "TV widget: the controls stay while the TV is off (dimmed), so the card keeps its height; setting Controls to show them only while it is on",
     "nl": "Widget TV: de bediening blijft staan als de tv uit is (gedimd), zodat de kaart even hoog blijft; instelling Bediening om ze alleen te tonen als de tv aan staat"
