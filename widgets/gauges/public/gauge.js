@@ -115,6 +115,12 @@
       out += '<line x1="' + n1[0].toFixed(1) + '" y1="' + n1[1].toFixed(1) + '" x2="' + n2[0].toFixed(1) + '" y2="' + n2[1].toFixed(1)
         + '" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
     }
+    if (g.adjustable) {
+      // the knob to drag along the arc
+      var k = point(cx, cy, r, has ? f : 0);
+      out += '<circle class="cg-knob" cx="' + k[0].toFixed(1) + '" cy="' + k[1].toFixed(1) + '" r="7.5" fill="' + (has ? colorAt(g.scheme, f) : '#8a8a85')
+        + '" stroke="#fff" stroke-width="2.5"/>';
+    }
     if (g.fromZero) {
       var z1 = point(cx, cy, r - sw / 2 - 1, base);
       var z2 = point(cx, cy, r + sw / 2 + 1, base);
@@ -162,8 +168,10 @@
       extra += '<span class="cg-needle" style="left:' + (x.f * 100).toFixed(2) + '%"></span>';
     }
     if (g.fromZero) extra += '<span class="cg-zero" style="left:' + (x.base * 100).toFixed(2) + '%"></span>';
-    return '<div class="cg-hbar-head"><span class="cg-title">' + esc(g.title) + '</span><span class="cg-val">'
-      + esc(format(value, g, locale)) + '</span></div>'
+    if (g.adjustable) extra += '<span class="cg-hknob" style="left:' + (x.f * 100).toFixed(2) + '%;background:' + (x.has ? colorAt(g.scheme, x.f) : '#8a8a85') + '"></span>';
+    var val = '<span class="cg-val">' + esc(format(value, g, locale)) + '</span>';
+    if (g.adjustable) val = '<span class="cg-stepper">' + stepButton(-1) + val + stepButton(1) + '</span>';
+    return '<div class="cg-hbar-head"><span class="cg-title">' + esc(g.title) + '</span>' + val + '</div>'
       + '<div class="cg-track" role="img" aria-label="' + esc(g.title) + ': ' + esc(format(value, g, locale)) + '">' + segs + extra + '</div>'
       + '<div class="cg-scale"><span>' + esc(shortNumber(x.min)) + '</span><span>' + esc(shortNumber(x.max)) + '</span></div>';
   }
@@ -201,6 +209,10 @@
       out += '<line x1="' + (bx - 1) + '" x2="' + (bx + bw + 1) + '" y1="' + yAt(x.base).toFixed(1) + '" y2="' + yAt(x.base).toFixed(1)
         + '" stroke="currentColor" stroke-width="1" opacity="0.45"/>';
     }
+    if (g.adjustable) {
+      out += '<rect class="cg-knob" x="' + (bx - 4) + '" y="' + (yAt(x.f) - 4).toFixed(1) + '" width="' + (bw + 8) + '" height="8" rx="4" fill="'
+        + (x.has ? colorAt(g.scheme, x.f) : '#8a8a85') + '" stroke="#fff" stroke-width="2"/>';
+    }
     out += '<text x="' + (W / 2) + '" y="15" text-anchor="middle" fill="currentColor" style="font-size:14px;font-weight:600">'
       + esc(format(value, g, locale)) + '</text>';
     out += '<text x="' + (bx - 5) + '" y="' + (top + 4) + '" text-anchor="end" fill="currentColor" opacity="0.55" style="font-size:9px">'
@@ -212,13 +224,21 @@
   }
 
   /** One panel item (gauge, horizontal or vertical bar) including its title. */
+  function stepButton(dir) {
+    return '<button type="button" class="cg-step" data-step="' + dir + '" aria-label="' + (dir < 0 ? '−' : '+') + '">' + (dir < 0 ? '−' : '+') + '</button>';
+  }
+
+  /** One panel item (gauge, horizontal or vertical bar) including its title; an adjustable one with its − and +. */
   function item(g, value, locale, id) {
     var style = g.style === 'hbar' || g.style === 'vbar' ? g.style : 'gauge';
     var inner;
     if (style === 'hbar') inner = hbar(g, value, locale);
-    else inner = (style === 'vbar' ? vbar(g, value, locale) : svg(g, value, locale))
-      + '<span class="cg-title">' + esc(g.title) + '</span>';
-    return '<div class="cg-item cg-' + style + '"' + (id ? ' id="' + esc(id) + '"' : '') + '>' + inner + '</div>';
+    else {
+      inner = (style === 'vbar' ? vbar(g, value, locale) : svg(g, value, locale))
+        + (g.adjustable ? '<span class="cg-steps">' + stepButton(-1) + '<span class="cg-title">' + esc(g.title) + '</span>' + stepButton(1) + '</span>'
+          : '<span class="cg-title">' + esc(g.title) + '</span>');
+    }
+    return '<div class="cg-item cg-' + style + (g.adjustable ? ' cg-adj' : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') + '>' + inner + '</div>';
   }
 
   var CSS = [
@@ -240,6 +260,16 @@
     '.cg-needle{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:currentColor;border-radius:1px}',
     '.cg-zero{position:absolute;top:-1px;bottom:-1px;width:1px;background:currentColor;opacity:.45}',
     '.cg-scale{display:flex;justify-content:space-between;font-size:9px;opacity:.55;margin-top:1px}',
+    /* adjustable: drag the knob (or tap the scale), − and + for a step */
+    '.cg-adj svg,.cg-adj .cg-track{cursor:pointer;touch-action:none}',
+    '.cg-adj .cg-track{margin-top:7px;margin-bottom:4px}',
+    '.cg-hknob{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35)}',
+    '.cg-knob{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}',
+    '.cg-steps{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;min-width:0}',
+    '.cg-stepper{display:inline-flex;align-items:center;gap:4px}',
+    '.cg-step{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:rgba(127,127,127,.16);color:inherit;font:inherit;font-size:15px;font-weight:700;line-height:24px;cursor:pointer}',
+    '.cg-step:active{background:rgba(127,127,127,.3)}',
+    '.cg-grid.size-S .cg-step{width:20px;height:20px;line-height:20px;font-size:13px}',
   ].join('\n');
 
   if (typeof document !== 'undefined' && !document.getElementById('cg-styles')) {

@@ -110,6 +110,10 @@
     "getPanel": {
       "method": "GET",
       "path": "/panel"
+    },
+    "setValue": {
+      "method": "POST",
+      "path": "/set"
     }
   }
 }

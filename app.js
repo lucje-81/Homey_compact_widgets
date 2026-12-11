@@ -362,6 +362,28 @@ class CompactWidgetsApp extends Homey.App {
     return { ...panel, values, language: this.homey.i18n.getLanguage() };
   }
 
+  /**
+   * Set a gauge's value (an adjustable gauge on the Gauges widget): only a gauge of that panel marked adjustable, only
+   * a value the device marks settable, kept within the gauge's and the device's range, rounded to the step.
+   */
+  async setGaugeValue({ panelId, index, value }) {
+    const panel = this.getPanels().find((p) => p.id === panelId);
+    const gauge = panel && (panel.gauges || [])[Number(index)];
+    if (!gauge || !gauge.adjustable || typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Not allowed');
+    const device = await this.api.devices.getDevice({ id: gauge.deviceId });
+    const cap = device.capabilitiesObj && device.capabilitiesObj[gauge.capability];
+    if (!cap || cap.setable !== true || cap.type !== 'number') throw new Error('Not allowed');
+    let v = value;
+    const lo = Math.max(Number.isFinite(Number(gauge.min)) ? Number(gauge.min) : -Infinity, cap.min ?? -Infinity);
+    const hi = Math.min(Number.isFinite(Number(gauge.max)) ? Number(gauge.max) : Infinity, cap.max ?? Infinity);
+    v = Math.min(hi, Math.max(lo, v));
+    const step = Number(gauge.step) > 0 ? Number(gauge.step) : (cap.step > 0 ? cap.step : null);
+    if (step) v = Math.round(v / step) * step;
+    v = Number(v.toFixed(6));
+    await this.api.devices.setCapabilityValue({ deviceId: gauge.deviceId, capabilityId: gauge.capability, value: v });
+    return { value: v };
+  }
+
   /** State of the devices of a "Lights and switches" widget; subscribes to their values. */
   async getControlState(ids) {
     const devices = [];
@@ -951,6 +973,8 @@ class CompactWidgetsApp extends Homey.App {
             min: c.min,
             max: c.max,
             decimals: c.decimals,
+            step: c.step,
+            setable: c.setable === true,
           })),
       }))
       .filter((d) => d.capabilities.length > 0)
