@@ -228,17 +228,52 @@
     return '<button type="button" class="cg-step" data-step="' + dir + '" aria-label="' + (dir < 0 ? '−' : '+') + '">' + (dir < 0 ? '−' : '+') + '</button>';
   }
 
-  /** One panel item (gauge, horizontal or vertical bar) including its title; an adjustable one with its − and +. */
+  var ONOFF = { nl: ['Aan', 'Uit'], de: ['An', 'Aus'], en: ['On', 'Off'] };
+
+  /** The title of an enum value (g.choices: [{ id, title }]), else the value itself. */
+  function choiceTitle(g, value) {
+    var c = (g.choices || []).find(function (x) { return String(x.id) === String(value); });
+    return c ? c.title : (value == null || value === '' ? '–' : String(value));
+  }
+
+  /**
+   * Switch (on/off value) or choice list (enum value): one full-width row of fixed height, title left, control right.
+   * Not adjustable: the value as text. The list opens as the system's own pop-up, so the widget never changes height.
+   */
+  function row(g, value, locale) {
+    var ctl;
+    var has = !(value === null || value === undefined || value === '');
+    if (g.style === 'switch') {
+      var words = ONOFF[String(locale || 'en').slice(0, 2)] || ONOFF.en;
+      var on = value === true;
+      ctl = g.adjustable
+        ? '<button type="button" class="cg-toggle' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(g.title) + '"'
+          + (has ? '' : ' disabled') + '><span></span></button>'
+        : '<span class="cg-val">' + esc(has ? (on ? words[0] : words[1]) : '–') + '</span>';
+    } else if (g.adjustable && (g.choices || []).length) {
+      ctl = '<select class="cg-choice" aria-label="' + esc(g.title) + '">'
+        + (has ? '' : '<option value="" selected>–</option>')
+        + g.choices.map(function (c) {
+          return '<option value="' + esc(c.id) + '"' + (String(c.id) === String(value) ? ' selected' : '') + '>' + esc(c.title) + '</option>';
+        }).join('') + '</select>';
+    } else {
+      ctl = '<span class="cg-val">' + esc(choiceTitle(g, value)) + '</span>';
+    }
+    return '<span class="cg-title">' + esc(g.title) + '</span>' + ctl;
+  }
+
+  /** One panel item (gauge, bar, switch or choice list) including its title; an adjustable one with its controls. */
   function item(g, value, locale, id) {
-    var style = g.style === 'hbar' || g.style === 'vbar' ? g.style : 'gauge';
+    var style = ['hbar', 'vbar', 'switch', 'select'].indexOf(g.style) >= 0 ? g.style : 'gauge';
     var inner;
     if (style === 'hbar') inner = hbar(g, value, locale);
+    else if (style === 'switch' || style === 'select') inner = row(g, value, locale);
     else {
       inner = (style === 'vbar' ? vbar(g, value, locale) : svg(g, value, locale))
         + (g.adjustable ? '<span class="cg-steps">' + stepButton(-1) + '<span class="cg-title">' + esc(g.title) + '</span>' + stepButton(1) + '</span>'
           : '<span class="cg-title">' + esc(g.title) + '</span>');
     }
-    return '<div class="cg-item cg-' + style + (g.adjustable ? ' cg-adj' : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') + '>' + inner + '</div>';
+    return '<div class="cg-item cg-' + style + (style === 'switch' || style === 'select' ? ' cg-row' : '') + (g.adjustable ? ' cg-adj' : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') + '>' + inner + '</div>';
   }
 
   var CSS = [
@@ -270,6 +305,16 @@
     '.cg-step{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:rgba(127,127,127,.16);color:inherit;font:inherit;font-size:15px;font-weight:700;line-height:24px;cursor:pointer}',
     '.cg-step:active{background:rgba(127,127,127,.3)}',
     '.cg-grid.size-S .cg-step{width:20px;height:20px;line-height:20px;font-size:13px}',
+    /* switch and choice list: one row of fixed height, the full width */
+    '.cg-row{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;height:30px;padding:0 2px;box-sizing:border-box}',
+    '.cg-row .cg-title{text-align:left;flex:1 1 auto}',
+    '.cg-toggle{flex:none;position:relative;width:40px;height:22px;padding:0;border:0;border-radius:11px;background:rgba(127,127,127,.35);cursor:pointer;transition:background .15s}',
+    '.cg-toggle span{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}',
+    '.cg-toggle.on{background:#3f9b2d}.cg-toggle.on span{left:20px}',
+    '.cg-toggle:disabled{opacity:.4;cursor:default}',
+    '.cg-choice{flex:0 1 auto;min-width:0;max-width:60%;height:24px;padding:0 4px;border:1px solid rgba(127,127,127,.4);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}',
+    '.cg-choice option{color:#222}',
+    '.cg-grid.size-S .cg-row{height:26px}.cg-grid.size-L .cg-row{height:34px}',
   ].join('\n');
 
   if (typeof document !== 'undefined' && !document.getElementById('cg-styles')) {
@@ -280,6 +325,6 @@
   }
 
   root.CompactGauge = {
-    svg: svg, hbar: hbar, vbar: vbar, item: item, format: format, schemes: Object.keys(SCHEMES), colorAt: colorAt, esc: esc,
+    svg: svg, hbar: hbar, vbar: vbar, item: item, choiceTitle: choiceTitle, format: format, schemes: Object.keys(SCHEMES), colorAt: colorAt, esc: esc,
   };
 }(typeof window !== 'undefined' ? window : this));

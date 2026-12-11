@@ -41,6 +41,8 @@
     "style_gauge": "Gauge",
     "style_hbar": "Horizontal bar",
     "style_vbar": "Vertical bar",
+    "style_switch": "Switch",
+    "style_select": "Choice list",
     "tabGauges": "Gauges and bars",
     "tabIcons": "Icons",
     "iconsTitle": "Icons in the climate widget",
@@ -79,6 +81,7 @@
     "gate_stopped": "Stopped halfway",
     "gate_unknown": "Unknown",
     "adjustable": "adjustable (drag, − and +)",
+    "adjustableChoice": "adjustable (tap or choose)",
     "step": "Step",
     "linkVariable": "Also to variable",
     "linkNone": "None"

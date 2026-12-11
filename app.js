@@ -415,7 +415,27 @@ class CompactWidgetsApp extends Homey.App {
       const key = CompactWidgetsApp.key(gauge);
       values[key] = key in this.values ? this.values[key] : null;
     }
-    return { ...panel, values, language: this.homey.i18n.getLanguage() };
+    // choice lists: the device's current choices, in Homey's language
+    const gauges = await Promise.all((panel.gauges || []).map(async (gauge) => {
+      if (gauge.style !== 'select' || !gauge.deviceId || gauge.deviceId === LOGIC_DEVICE) return gauge;
+      try {
+        const device = await this.api.devices.getDevice({ id: gauge.deviceId });
+        const cap = device.capabilitiesObj && device.capabilitiesObj[gauge.capability];
+        return cap && Array.isArray(cap.values) ? { ...gauge, choices: this.choices(cap) } : gauge;
+      } catch (err) {
+        return gauge;
+      }
+    }));
+    return { ...panel, gauges, values, language: this.homey.i18n.getLanguage() };
+  }
+
+  /** An enum capability's values as [{ id, title }], titles in Homey's language. */
+  choices(cap) {
+    const lang = this.homey.i18n.getLanguage();
+    return (cap.values || []).map((v) => {
+      const title = v.title && typeof v.title === 'object' ? (v.title[lang] || v.title.en || Object.values(v.title)[0]) : v.title;
+      return { id: String(v.id), title: String(title || v.id) };
+    });
   }
 
   /**
@@ -425,7 +445,9 @@ class CompactWidgetsApp extends Homey.App {
   async setGaugeValue({ panelId, index, value }) {
     const panel = this.getPanels().find((p) => p.id === panelId);
     const gauge = panel && (panel.gauges || [])[Number(index)];
-    if (!gauge || !gauge.adjustable || typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Not allowed');
+    if (!gauge || !gauge.adjustable) throw new Error('Not allowed');
+    if (gauge.style === 'switch' || gauge.style === 'select') return this.setGaugeChoice(gauge, value);
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Not allowed');
     if (gauge.deviceId === LOGIC_DEVICE) return this.setGaugeVariable(gauge, value);
     const device = await this.api.devices.getDevice({ id: gauge.deviceId });
     const cap = device.capabilitiesObj && device.capabilitiesObj[gauge.capability];
@@ -440,6 +462,20 @@ class CompactWidgetsApp extends Homey.App {
     await this.api.devices.setCapabilityValue({ deviceId: gauge.deviceId, capabilityId: gauge.capability, value: v });
     await this.writeLinked(CompactWidgetsApp.key(gauge), v);
     return { value: v };
+  }
+
+  /** A switch (on/off value) or choice list (one of the enum's values) on a panel; only a value the device marks settable. */
+  async setGaugeChoice(gauge, value) {
+    if (gauge.deviceId === LOGIC_DEVICE) throw new Error('Not allowed');
+    const device = await this.api.devices.getDevice({ id: gauge.deviceId });
+    const cap = device.capabilitiesObj && device.capabilitiesObj[gauge.capability];
+    if (!cap || cap.setable !== true) throw new Error('Not allowed');
+    if (gauge.style === 'switch' && !(cap.type === 'boolean' && typeof value === 'boolean')) throw new Error('Not allowed');
+    if (gauge.style === 'select' && !(cap.type === 'enum' && typeof value === 'string' && (cap.values || []).some((v) => String(v.id) === value))) {
+      throw new Error('Not allowed');
+    }
+    await this.api.devices.setCapabilityValue({ deviceId: gauge.deviceId, capabilityId: gauge.capability, value });
+    return { value };
   }
 
   /** An adjustable gauge on a Logic variable: only a number variable, within the gauge's min and max, on its step. */
@@ -1043,10 +1079,11 @@ class CompactWidgetsApp extends Homey.App {
         name: device.name,
         zone: (zones[device.zone] && zones[device.zone].name) || '',
         capabilities: Object.values(device.capabilitiesObj || {})
-          .filter((c) => c && c.type === 'number')
+          .filter((c) => c && (c.type === 'number' || c.type === 'boolean' || (c.type === 'enum' && Array.isArray(c.values))))
           .map((c) => ({
             id: c.id,
             title: c.title || c.id,
+            type: c.type,
             units: c.units || '',
             value: c.value,
             min: c.min,
@@ -1054,6 +1091,7 @@ class CompactWidgetsApp extends Homey.App {
             decimals: c.decimals,
             step: c.step,
             setable: c.setable === true,
+            choices: c.type === 'enum' ? this.choices(c) : undefined,
           })),
       }))
       .filter((d) => d.capabilities.length > 0)

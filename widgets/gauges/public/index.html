@@ -21,9 +21,9 @@
 
     function key(g) { return g.deviceId + '|' + g.capability; }
 
-    // Items that share the grid (horizontal bars take a full row)
+    // Items that share the grid (horizontal bars, switches and choice lists take a full row)
     function cellCount(gauges) {
-      return Math.max(1, gauges.filter(function (g) { return g.style !== 'hbar'; }).length);
+      return Math.max(1, gauges.filter(function (g) { return ['hbar', 'switch', 'select'].indexOf(g.style) < 0; }).length);
     }
 
     function columns(count) {
@@ -122,7 +122,7 @@
         h.dragging = false;
         h.until = Date.now() + 6000;
         Homey.api('POST', '/set', { panelId: state.panel.id, index: i, value: h.value })
-          .then(function (r) { if (r && typeof r.value === 'number') { h.value = r.value; redraw(i); } })
+          .then(function (r) { if (r && r.value !== undefined) { h.value = r.value; redraw(i); } })
           .catch(function () { delete state.hold[k]; redraw(i); });
       }, wait);
     }
@@ -154,6 +154,22 @@
     }
     rootEl.addEventListener('pointerup', endDrag);
     rootEl.addEventListener('pointercancel', endDrag);
+    // switch: flip at once; choice list: send the chosen value
+    rootEl.addEventListener('click', function (e) {
+      var sw = e.target.closest('.cg-toggle');
+      if (!sw || sw.disabled) return;
+      var i = itemIndex(sw);
+      if (i < 0) return;
+      preview(i, shown(state.panel.gauges[i]) !== true, false);
+      sendSoon(i, 0);
+    });
+    rootEl.addEventListener('change', function (e) {
+      if (!e.target.classList || !e.target.classList.contains('cg-choice')) return;
+      var i = itemIndex(e.target);
+      if (i < 0 || e.target.value === '') return;
+      preview(i, e.target.value, false);
+      sendSoon(i, 0);
+    });
     rootEl.addEventListener('click', function (e) {
       var b = e.target.closest('.cg-step');
       if (!b) return;
