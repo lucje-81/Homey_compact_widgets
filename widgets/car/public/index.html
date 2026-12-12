@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    /* The widget tells the dashboard its height (finish()), so it never scrolls */
+    html, body { overflow: hidden; }
+    body { margin: 0; color: var(--homey-text-color, #222);
+      font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .title { font-size: 14px; font-weight: 600; margin: 0 0 6px 2px; }
+    .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
+
+    /* ---- Card look shared with the Appliances widget: a drawing in a ring, a colour per state, tiles ---- */
+    .grid { display: grid; gap: 8px; align-items: start; --art: 62px; --big: 25px; --name: 12px; }
+    .grid.size-S { --art: 50px; --big: 21px; --name: 11px; }
+    .grid.size-L { --art: 80px; --big: 31px; --name: 13px; }
+    .card { --a: #7d8796; --tint: rgba(127,127,127,.07); position: relative; overflow: hidden; min-width: 0; padding: 10px 11px;
+      border-radius: 16px; cursor: pointer; border: 1px solid rgba(127,127,127,.14); container-type: inline-size;
+      background: linear-gradient(140deg, var(--tint) 0%, rgba(127,127,127,.06) 75%); transition: background .4s; }
+    .card.na { opacity: .5; }
+    .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .art { flex: none; width: var(--art); height: var(--art); }
+    .art svg { width: 100%; height: 100%; overflow: visible; display: block; }
+    .txt { flex: 1 1 auto; min-width: 0; }
+    .name { font-size: var(--name); font-weight: 600; opacity: .72; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .eyebrow { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--a); white-space: nowrap; min-width: 0; }
+    .eyebrow span { overflow: hidden; text-overflow: ellipsis; }
+    .eyebrow i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--a); }
+    .card.live .eyebrow i { animation: pulse 1.6s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--a); opacity: 1; } 50% { box-shadow: 0 0 0 4px transparent; opacity: .55; } }
+    .headline { font-size: var(--big); font-weight: 700; line-height: 1.08; letter-spacing: -.01em; margin-top: 1px;
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .headline small { font-size: .5em; font-weight: 600; margin-left: 3px; opacity: .65; letter-spacing: 0; }
+    .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; opacity: .78; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .sub b { font-weight: 700; }
+    @container (max-width: 250px) {
+      .top { flex-direction: column; gap: 6px; text-align: center; padding-top: 2px; }
+      .art { width: calc(var(--art) * 1.22); height: calc(var(--art) * 1.22); }
+      .txt { width: 100%; }
+      .eyebrow, .pills { justify-content: center; }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .ring-track { fill: none; stroke: rgba(127,127,127,.18); stroke-width: 3.5; }
+    .ring { fill: none; stroke: var(--a); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dasharray .8s ease; }
+    .ring.blink { animation: blink 1.4s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+    .body { fill: rgba(127,127,127,.15); }
+    .badge circle { fill: var(--a); stroke: var(--homey-background-color, #fff); stroke-width: 2; }
+    .badge path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .badge .f { fill: #fff; stroke: none; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 92px), 1fr)); gap: 6px; margin-top: 9px; }
+    .tile { min-width: 0; padding: 7px 4px 6px; border-radius: 11px; background: rgba(127,127,127,.1); text-align: center; }
+    .tile svg { width: 18px; height: 18px; fill: none; stroke: var(--a); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; margin: 0 auto 3px; }
+    .tile .v { font-size: 13.5px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .tile .v small { font-size: .72em; font-weight: 600; opacity: .7; margin-left: 2px; }
+    .tile .l { font-size: 10px; opacity: .62; line-height: 1.2; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+    .group-label { margin: 11px 2px 0; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
+    .curve { display: block; width: 100%; height: 38px; margin-top: 9px; overflow: visible; }
+    .curve-meta { display: flex; justify-content: space-between; font-size: 10px; opacity: .6; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .na .art svg, .card.dim .art svg { filter: grayscale(.85); opacity: .6; }
+    @media (prefers-reduced-motion: reduce) { .card *, .card::after { animation: none !important; } }
+
+    .card { cursor: default; }
+    .card.st-charge { --a: #1db973; --tint: rgba(29,185,115,.15); }
+    .card.st-plugged { --a: #2f8fdd; --tint: rgba(47,143,221,.13); }
+    .card.st-climate { --a: #16a3b8; --tint: rgba(22,163,184,.14); }
+    .card.st-low { --a: #e0483d; --tint: rgba(224,72,61,.12); }
+    .card.st-park { --a: #8a8f98; }
+    .headline .km { font-size: .55em; font-weight: 700; margin-left: 7px; opacity: .8; letter-spacing: 0; }
+    .sub .warn { color: #e0861d; font-weight: 700; }
+    /* the car: a bolt and a cable while it charges, warm/cool air while the climate runs */
+    .bolt { animation: blink 1.6s ease-in-out infinite; }
+    .air { animation: rise 2s ease-in-out infinite; animation-delay: var(--t, 0s); opacity: 0; }
+    .air.b { animation-delay: calc(var(--t, 0s) - 1s); }
+    @keyframes rise { 0% { opacity: 0; transform: translateY(2px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-4px); } }
+    /* the battery: filled to its level, a mark at the charge limit */
+    .soc { position: relative; margin-top: 10px; height: 9px; border-radius: 5px; background: rgba(127,127,127,.2); }
+    .soc > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--a); transition: width .8s ease; }
+    .card.st-charge .soc > i { background-image: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 100%);
+      background-size: 60px 100%; background-repeat: no-repeat; animation: sweep 1.8s linear infinite; animation-delay: var(--t, 0s); }
+    @keyframes sweep { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }
+    .soc > b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: currentColor; opacity: .55; }
+    .soc-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 10.5px; opacity: .65; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .soc-meta span { overflow: hidden; text-overflow: ellipsis; }
+    .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tile.off { opacity: .45; }
+    .tile.off svg { stroke: currentColor; opacity: .7; }
+    .tile .v { white-space: nowrap; }
+    @container (max-width: 380px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 10.5px; opacity: .75; min-height: 30px; }
+    .foot span { opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .refresh { flex: none; width: 30px; height: 30px; padding: 0; border: none; border-radius: 50%; background: rgba(127,127,127,.14); color: inherit; cursor: pointer;
+      display: grid; place-items: center; transition: transform .1s; }
+    .refresh:active { transform: scale(.92); }
+    .refresh svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .refresh.busy svg { animation: spin 1s linear infinite; }
+    .refresh[disabled] { cursor: default; opacity: .5; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .card *, .card::after { animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    var state = { devices: [], settings: {}, ready: false, lastHeight: 0, busy: {} };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function dev(id) { return state.devices.find(function (d) { return d.id === id; }); }
+    function cap(d, id) { return d && d.caps && d.caps[id]; }
+    function val(d, id) { var c = cap(d, id); return c ? c.value : undefined; }
+    // the first of these capabilities the car has (car apps name them differently)
+    function pick(d, ids) { for (var i = 0; i < ids.length; i++) if (cap(d, ids[i])) return ids[i]; return null; }
+    function num(d, ids) { var id = pick(d, ids), v = id && val(d, id); return typeof v === 'number' && isFinite(v) ? v : null; }
+    var CAPS = {
+      range: ['measure_range', 'measure_ev_range', 'ev_range', 'measure_battery_range', 'range'],
+      mileage: ['measure_mileage', 'meter_mileage', 'measure_odometer', 'odometer', 'mileage'],
+      target: ['measure_target_soc', 'target_soc', 'ev_target_soc', 'measure_charge_limit', 'charge_limit'],
+      outside: ['measure_temperature.outside', 'measure_temperature_outside', 'measure_temperature'],
+      power: ['measure_charge_power', 'ev_charge_power'],
+      left: ['measure_charge_remaining', 'ev_charge_remaining', 'measure_time_to_full', 'time_to_full'],
+      speed: ['measure_charge_speed', 'ev_charge_speed'],
+      climate: ['measure_climate_remaining', 'climate_remaining'],
+      when: ['data_captured', 'last_updated', 'last_update'],
+      refresh: ['refresh_data', 'refresh', 'button.refresh'],
+    };
+    var locale = function () { return document.documentElement.lang || undefined; };
+    function fmt(n, dec) { return Number(n).toLocaleString(locale(), { maximumFractionDigits: dec || 0, minimumFractionDigits: dec || 0 }); }
+    function minutes(m) {
+      if (m == null || m <= 0) return null;
+      var h = Math.floor(m / 60), r = Math.round(m % 60);
+      return h ? h + Homey.__('car_h') + (r ? ' ' + r + Homey.__('car_m') : '') : r + Homey.__('car_m');
+    }
+
+    // ---- Tiles ----
+    var TILE_ICONS = {
+      bolt: 'M13 2L5 13h6l-1 9 8-11h-6z',
+      clock: 'M12 7.5V12l3 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',
+      road: 'M8 21l2-18M16 21l-2-18M12 5v2M12 11v2M12 17v2',
+      temp: 'M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v7',
+    };
+    function tile(icon, value, unit, label) {
+      return '<div class="tile' + (value == null ? ' off' : '') + '"><svg viewBox="0 0 24 24"><path d="' + TILE_ICONS[icon] + '"/></svg>'
+        + '<div class="v">' + esc(value == null ? '–' : value) + (value != null && unit ? '<small>' + esc(unit) + '</small>' : '') + '</div>'
+        + '<div class="l">' + esc(label) + '</div></div>';
+    }
+    function ringSvg(fraction, extraClass) {
+      var C = 2 * Math.PI * 29.5;
+      var out = '<circle class="ring-track" cx="32" cy="32" r="29.5"/>';
+      if (fraction == null) return out;
+      return out + '<circle class="ring ' + (extraClass || '') + '" cx="32" cy="32" r="29.5" transform="rotate(-90 32 32)" stroke-dasharray="'
+        + (C * Math.max(0.015, Math.min(1, fraction))).toFixed(1) + ' 999"/>';
+    }
+    function badgeSvg(path) { return '<g class="badge"><circle cx="51" cy="51" r="7.5"/>' + path + '</g>'; }
+    // CSS animations restart on every redraw; a delay from one shared clock keeps them where they were
+    function clockDelay() { return -((Date.now() / 1000) % 36000).toFixed(2) + 's'; }
+
+    // ---- The car, from the side, in the battery ring: a cable and a flash while it charges, air while the climate
+    // runs; a badge with a lock ----
+    function carArt(st, battery, locked) {
+      var out = '<div class="art"><svg viewBox="0 0 64 64">' + ringSvg(battery == null ? null : battery / 100, st === 'charge' ? 'blink' : '')
+        + '<circle class="body" cx="32" cy="32" r="25"/>'
+        + '<ellipse cx="32" cy="45.5" rx="19" ry="1.6" fill="rgba(0,0,0,.18)"/>'
+        // body, windows, lights
+        + '<path d="M12.5 41.5v-5.2c0-1.4.9-2.4 2.3-2.7l5.2-1.2 5-5.3c.9-1 2.1-1.5 3.4-1.5h8.4c1.3 0 2.5.5 3.4 1.4l5.1 5.1 3.3.7c1.5.3 2.5 1.6 2.5 3.1v6.1c0 .7-.5 1.2-1.2 1.2H13.7c-.7 0-1.2-.5-1.2-1.2z" fill="#e9ebef" stroke="rgba(0,0,0,.28)" stroke-width=".9"/>'
+        + '<path d="M22.3 32.4l4.2-4.4c.6-.6 1.4-1 2.3-1h3.6v5.4zM34.2 27h2.4c.9 0 1.7.4 2.3 1l4.3 4.4h-9z" fill="#2a2d35"/>'
+        + '<path d="M49 35.6h2.3M13.2 36h2" stroke="var(--a)" stroke-width="1.6" stroke-linecap="round"/>'
+        + '<circle cx="21.5" cy="42" r="4.3" fill="#2a2d35"/><circle cx="21.5" cy="42" r="1.7" fill="#9aa0aa"/>'
+        + '<circle cx="43" cy="42" r="4.3" fill="#2a2d35"/><circle cx="43" cy="42" r="1.7" fill="#9aa0aa"/>';
+      if (st === 'charge' || st === 'plugged') {
+        out += '<path d="M14 37.5c-3.5 0-4.5 3-4.5 6.5" fill="none" stroke="var(--a)" stroke-width="1.6" stroke-linecap="round"/>';
+      }
+      if (st === 'charge') out += '<path class="bolt" d="M33.5 12l-4 6h3l-1.5 5 4.5-6.5h-3z" fill="var(--a)"/>';
+      if (st === 'climate') {
+        out += '<path class="air" d="M27 21c-1.2-1.4 1.2-2.6 0-4" fill="none" stroke="var(--a)" stroke-width="1.4" stroke-linecap="round"/>'
+          + '<path class="air b" d="M33 21c-1.2-1.4 1.2-2.6 0-4" fill="none" stroke="var(--a)" stroke-width="1.4" stroke-linecap="round"/>'
+          + '<path class="air" d="M39 21c-1.2-1.4 1.2-2.6 0-4" fill="none" stroke="var(--a)" stroke-width="1.4" stroke-linecap="round"/>';
+      }
+      if (locked != null) {
+        out += '<g class="badge"><circle cx="51" cy="51" r="7.5"' + (locked ? '' : ' style="fill:#e0861d"') + '/>'
+          + '<rect class="f" x="47.6" y="50.4" width="6.8" height="5" rx="1"/>'
+          + '<path d="' + (locked ? 'M49 50.4v-1.6a2 2 0 0 1 4 0v1.6' : 'M49 50.4v-1.6a2 2 0 0 1 3.9-.6') + '" style="stroke-width:1.5"/></g>';
+      }
+      return out + '</svg></div>';
+    }
+
+    function batteryOf(d) { var b = val(d, 'measure_battery'); return typeof b === 'number' ? Math.max(0, Math.min(100, b)) : null; }
+    // charging, plugged in, the climate on, low, or parked
+    function stateOf(d) {
+      var ev = val(d, 'ev_charging_state'), bat = batteryOf(d), clim = num(d, CAPS.climate);
+      if (ev === 'plugged_in_charging' || (ev == null && num(d, CAPS.power) > 0)) return 'charge';
+      if (clim != null && clim > 0) return 'climate';
+      if (ev === 'plugged_in' || ev === 'plugged_in_paused' || ev === 'plugged_in_discharging') return 'plugged';
+      if (val(d, 'alarm_battery') === true || (bat != null && bat <= 15)) return 'low';
+      return 'park';
+    }
+    function stateText(d, st) {
+      if (st === 'climate') return Homey.__('car_climate') + (minutes(num(d, CAPS.climate)) ? ' · ' + minutes(num(d, CAPS.climate)) : '');
+      var c = cap(d, 'ev_charging_state'), v = val(d, 'ev_charging_state');
+      var hit = c && c.values && c.values.find(function (x) { return x.id === v; });
+      if (hit && (st === 'charge' || st === 'plugged')) return hit.title;
+      return Homey.__({ charge: 'car_charging', plugged: 'car_plugged', low: 'car_low', park: 'car_parked' }[st]);
+    }
+    // "09.12.2026 16:45" from the car app: without this year
+    function when(d) {
+      var id = pick(d, CAPS.when), v = id && val(d, id);
+      if (v == null || v === '') return null;
+      return String(v).replace('.' + new Date().getFullYear(), '').replace('/' + new Date().getFullYear(), '');
+    }
+
+    // the charge modes of the VW app, as words
+    var MODES = { immediate: 'car_mode_now', immediatecharging: 'car_mode_now', timer: 'car_mode_timer', timercharging: 'car_mode_timer',
+      timerchargingwithclimatisation: 'car_mode_timer', scheduled: 'car_mode_timer', preferredchargingtimes: 'car_mode_timer', manual: 'car_mode_now' };
+
+    function cardHtml(d) {
+      if (d.missing) return '<div class="card na"><div class="name">' + esc(Homey.__('missing')) + '</div></div>';
+      var st = stateOf(d), bat = batteryOf(d), range = num(d, CAPS.range), locked = val(d, 'locked');
+      locked = typeof locked === 'boolean' ? locked : null;
+      var target = num(d, CAPS.target);
+      var html = '<div class="card st-' + st + (st === 'charge' || st === 'climate' ? ' live' : '') + (d.available === false ? ' na' : '') + '" data-id="' + esc(d.id) + '">'
+        + '<div class="top">' + carArt(st, bat, locked) + '<div class="txt"><div class="name">' + esc(d.name) + '</div>'
+        + '<div class="eyebrow"><i></i><span>' + esc(stateText(d, st)) + '</span></div>'
+        + '<div class="headline">' + (bat != null ? fmt(Math.round(bat)) + '<small>%</small>' : '–')
+        + (range != null ? '<span class="km">' + fmt(Math.round(range)) + ' km</span>' : '') + '</div>'
+        + '<div class="sub">' + (locked == null ? '&nbsp;' : locked ? esc(Homey.__('car_locked'))
+          : '<span class="warn">' + esc(Homey.__('car_unlocked')) + '</span>')
+        + (val(d, 'parking_brake_set') === false ? ' · ' + esc(Homey.__('car_no_brake')) : '') + '</div></div></div>';
+      // the battery and its charge limit
+      html += '<div class="soc"><i style="width:' + (bat == null ? 0 : Math.max(2, bat)) + '%"></i>'
+        + (target != null && target > 0 && target < 100 ? '<b style="left:' + target + '%"></b>' : '') + '</div>';
+      var speed = num(d, CAPS.speed);
+      var left = st === 'charge' && speed > 0 ? '+' + fmt(Math.round(speed)) + ' km/' + Homey.__('car_h')
+        : MODES[String(val(d, 'charge_mode')).toLowerCase()] ? Homey.__(MODES[String(val(d, 'charge_mode')).toLowerCase()]) : '';
+      html += '<div class="soc-meta"><span>' + esc(left) + '</span><span>' + (target != null ? esc(Homey.__('car_limit')) + ' ' + fmt(target) + '%' : '') + '</span></div>';
+      // charging power, time to the limit, mileage, outside: always four tiles
+      var charging = st === 'charge';
+      var power = num(d, CAPS.power);
+      if (power == null && charging && cap(d, 'measure_power')) power = val(d, 'measure_power') / 1000;
+      var leftMin = num(d, CAPS.left), outside = num(d, CAPS.outside), km = num(d, CAPS.mileage);
+      html += '<div class="tiles">'
+        + tile('bolt', charging && power != null ? fmt(power, power < 10 ? 1 : 0) : null, 'kW', Homey.__('car_power'))
+        + tile('clock', charging ? minutes(leftMin) : null, '', Homey.__('car_ready_in'))
+        + tile('road', km != null ? fmt(Math.round(km)) : null, 'km', Homey.__('car_mileage'))
+        + tile('temp', outside != null ? fmt(outside, 1) : null, '°C', Homey.__('car_outside'))
+        + '</div>';
+      // when the car sent its data, and a button to ask for new data
+      var r = pick(d, CAPS.refresh), can = r && cap(d, r).setable && d.available !== false;
+      var w = when(d);
+      html += '<div class="foot"><span>' + esc(w ? Homey.__('car_data_of') + ' ' + w : '') + '</span>'
+        + (r ? '<button class="refresh' + (state.busy[d.id] ? ' busy' : '') + '" data-do="refresh" title="' + esc(Homey.__('car_refresh')) + '"'
+          + (can && !state.busy[d.id] ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>' : '')
+        + '</div>';
+      return html + '</div>';
+    }
+
+    function columns(n, width) {
+      var s = state.settings.columns;
+      if (s && s !== 'auto') return Math.max(1, Math.min(n, Number(s) || 1));
+      return Math.max(1, Math.min(n, Math.floor((width + 8) / 288) || 1));
+    }
+
+    function render() {
+      var root = document.getElementById('root');
+      if (!state.devices.length) {
+        root.innerHTML = '<div class="message">' + esc(Homey.__('car_choose')) + '</div>';
+        return finish();
+      }
+      var width = root.clientWidth || window.innerWidth;
+      var cols = columns(state.devices.length, width);
+      var html = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
+      html += '<div class="grid size-M" style="--t:' + clockDelay() + ';grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">'
+        + state.devices.map(cardHtml).join('') + '</div>';
+      root.innerHTML = html;
+      finish();
+    }
+
+    // The page's full height, with whatever padding Homey's widget page gives html and body
+    function pageHeight() {
+      var root = document.getElementById('root');
+      var px = function (el, prop) { return parseFloat(getComputedStyle(el)[prop]) || 0; };
+      var bottom = root.getBoundingClientRect().bottom + (window.scrollY || 0);
+      var extra = px(document.body, 'paddingBottom') + px(document.body, 'borderBottomWidth') + px(document.body, 'marginBottom')
+        + px(document.documentElement, 'paddingBottom') + px(document.documentElement, 'borderBottomWidth');
+      return Math.ceil(Math.max(bottom + extra, document.body.scrollHeight));
+    }
+    // Made taller by the web dashboard (columns that end together): the extra room goes between the cards
+    function spread(grid, natural) {
+      if (!grid) return;
+      var rows = getComputedStyle(grid).gridTemplateRows.split(' ').filter(Boolean).length;
+      var free = window.innerHeight - natural;
+      if (rows > 1 && free > 2) grid.style.rowGap = ((parseFloat(getComputedStyle(grid).rowGap) || 8) + free / (rows - 1)).toFixed(1) + 'px';
+    }
+    function finish() {
+      var grid = document.querySelector('#root > .grid');
+      if (grid) grid.style.rowGap = '';
+      var height = pageHeight();
+      if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
+      else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
+      spread(grid, height);
+    }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (state.ready) finish(); }); ro.observe(document.getElementById('root')); ro.observe(document.body); }
+    addEventListener('resize', function () { if (state.ready) finish(); });
+
+    // "Refresh": asks the car app for new data; the button turns for a while
+    function onClick(e) {
+      var card = e.target.closest('.card[data-id]');
+      var b = e.target.closest('[data-do="refresh"]');
+      if (!card || !b || b.disabled) return;
+      var d = dev(card.getAttribute('data-id')), r = pick(d, CAPS.refresh);
+      state.busy[d.id] = true;
+      render();
+      var done = function () { delete state.busy[d.id]; render(); };
+      Homey.api('POST', '/set', { deviceId: d.id, capability: r, value: true })
+        .then(function () { setTimeout(done, 8000); }, function (err) { console.error(err); done(); });
+    }
+
+    function onValues(batch) {
+      var dirty = false;
+      Object.keys(batch).forEach(function (k) {
+        var i = k.indexOf('|');
+        var d = dev(k.slice(0, i)), c = d && cap(d, k.slice(i + 1));
+        if (!c) return;
+        c.value = batch[k];
+        dirty = true;
+      });
+      if (dirty) render();
+    }
+
+    function load() {
+      var ids = Homey.getDeviceIds ? Homey.getDeviceIds() : [];
+      if (!ids || !ids.length) { state.devices = []; return render(); }
+      return Homey.api('GET', '/state?ids=' + encodeURIComponent(ids.join(',')))
+        .then(function (data) {
+          state.devices = (data && data.devices) || [];
+          if (data && data.language) document.documentElement.lang = data.language;
+          render();
+        })
+        .catch(function (err) {
+          document.getElementById('root').innerHTML = '<div class="message">' + esc(err && err.message ? err.message : err) + '</div>';
+          finish();
+        });
+    }
+
+    function onHomeyReady(Homey) {
+      window.Homey = Homey;
+      state.settings = Homey.getSettings() || {};
+      var root = document.getElementById('root');
+      Homey.on('values', onValues);
+      root.addEventListener('click', onClick);
+      var lastWidth = root.clientWidth;
+      window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
+      load();
+    }
+  </script>
+</body>
+</html>

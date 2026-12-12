@@ -18,6 +18,7 @@ this app puts **several gauges in one widget**, so a full energy dashboard fits 
 | **TV** | Power, volume, channel, media, the inputs (HDMI …) and apps (Netflix, YouTube …) |
 | **Music** | Speakers (Sonos): album cover, controls, volume, Sonos favourites and playlists |
 | **Robot vacuum** | The robot driving its lanes or in its dock, battery, start / back to the dock, mode, suction, water, wear |
+| **Car** | Battery and range in a ring around a drawn car, charging or climate, locked, charge limit, charging power, ready in, mileage, outside, refresh |
 | **Space** | Empty room, a line or a heading, to line up columns |
 
 Every widget follows Homey's light and dark theme, keeps its height (controls stay, dimmed, instead of folding away),
@@ -148,6 +149,10 @@ A card per speaker; built on the standard speaker capabilities, so it works for 
 - Shuffle, previous, play/pause, next, repeat (off → list → track); mute and volume
 - **Favourites** and **Playlists** from the Sonos app's Flow cards (*Play the favourite*, *Play the playlist*), each on one
   line that scrolls sideways (finger or mouse wheel), so the card keeps its height; each row can be hidden in the settings
+
+## Car
+
+One card per car (an electric car from the Volkswagen Group app, or any device of the class *car*): a drawn car in a ring with the battery level, the state (charging, plugged in, climate on, parked, low battery), the range, whether it is locked (orange when not), the battery bar with the charge limit, and four tiles that are always there (charging power, ready in, mileage, outside temperature), plus when the car sent its data. The round button asks the car app for new data; that is the only thing the widget can do with a car — never unlock, open or start it.
 
 ## Robot vacuum widget (v0.23)
 

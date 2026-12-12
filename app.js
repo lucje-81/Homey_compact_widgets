@@ -983,6 +983,17 @@ class CompactWidgetsApp extends Homey.App {
     return true;
   }
 
+  /** A car (Car widget): only its "refresh the data" button, nothing that opens, starts or unlocks it. */
+  async setCarValue({ deviceId, capability, value }) {
+    if (!deviceId || typeof capability !== 'string' || value !== true || !/^(refresh_data|refresh|button\.refresh)$/.test(capability)) throw new Error('Not allowed');
+    const device = await this.api.devices.getDevice({ id: deviceId });
+    if ((device.virtualClass || device.class) !== 'car' && device.class !== 'car') throw new Error('Not allowed');
+    const cap = device.capabilitiesObj && device.capabilitiesObj[capability];
+    if (!cap || cap.setable !== true || cap.type !== 'boolean') throw new Error('Not allowed');
+    await this.api.devices.setCapabilityValue({ deviceId, capabilityId: capability, value: true });
+    return true;
+  }
+
   async setControlValue({ deviceId, capability, value }) {
     const target = typeof capability === 'string' && /^target_temperature(\.[\w-]+)?$/.test(capability);
     const command = APPLIANCE_COMMANDS[capability];
