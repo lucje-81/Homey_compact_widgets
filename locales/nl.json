@@ -311,13 +311,14 @@
   "car_mode_now": "Laadt meteen bij aansluiten",
   "car_mode_timer": "Laadt volgens planning",
   "sched": {
-    "choose": "Kies in de instellingen van deze widget de thermostaatkranen.",
+    "choose": "Kies in de instellingen van deze widget de thermostaatkranen (of de ketel voor warm water).",
     "active": "Schema actief",
     "comfort": "Comfort",
     "normal": "Normaal",
     "days": "Ma,Di,Wo,Do,Vr,Za,Zo",
     "toWorkdays": "Kopieer naar werkdagen",
     "toAll": "Kopieer naar alle dagen",
-    "week": "Week"
+    "week": "Week",
+    "dhw": "warm water"
   }
 }

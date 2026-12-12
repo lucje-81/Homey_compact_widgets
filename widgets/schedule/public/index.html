@@ -104,7 +104,7 @@
       if (state.day == null) state.day = state.now.day;
       var s = r.schedule, d = state.day, list = s.days[d] || [];
       var title = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
-      var opts = state.rooms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === r.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+      var opts = state.rooms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === r.id ? ' selected' : '') + '>' + esc(x.name + (x.kind === 'dhw' ? ' – ' + t('dhw') : '')) + '</option>'; }).join('');
       var side = '<div class="side">'
         + '<div class="row"><select class="room" data-a="room">' + opts + '</select>'
         + '<span class="now">' + deg(r.measure) + ' → ' + deg(r.target) + '</span></div>'
@@ -162,7 +162,8 @@
       if (a === 'enabled') edit(function (s) { s.enabled = !s.enabled; });
       if (a === 'temp') {
         var lv = el.getAttribute('data-l'), dir = Number(el.getAttribute('data-d'));
-        edit(function (s) { s[lv] = Math.min(30, Math.max(5, Math.round((Number(s[lv]) + dir * 0.5) * 2) / 2)); });
+        var r = room(), st = r.step || 0.5, lo = r.min != null ? r.min : 5, hi = r.max != null ? r.max : 30;
+        edit(function (s) { s[lv] = Math.min(hi, Math.max(lo, Math.round((Number(s[lv]) + dir * st) / st) * st)); });
       }
       if (a === 'del') edit(function (s) { s.days[state.day].splice(i, 1); });
       if (a === 'copy') {

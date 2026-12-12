@@ -311,13 +311,14 @@
   "car_mode_now": "Charges when plugged in",
   "car_mode_timer": "Charges on schedule",
   "sched": {
-    "choose": "Choose the radiator thermostats in the settings of this widget.",
+    "choose": "Choose the thermostats (or the boiler for hot water) in this widget's settings.",
     "active": "Schedule on",
     "comfort": "Comfort",
     "normal": "Normal",
     "days": "Mo,Tu,We,Th,Fr,Sa,Su",
     "toWorkdays": "Copy to weekdays",
     "toAll": "Copy to all days",
-    "week": "Week"
+    "week": "Week",
+    "dhw": "hot water"
   }
 }

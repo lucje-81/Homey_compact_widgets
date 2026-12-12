@@ -74,6 +74,11 @@ const VARIABLE_POLL_MS = 2000;
 const LOGIC_DEVICE = 'logic';
 const HEAT_KEY = 'heatSchedules'; // thermostat id -> { enabled, comfort, normal, days: 7 x [[startMinute, endMinute]] }
 const HEAT_STATE_KEY = 'heatScheduleState'; // thermostat id -> { level, temp, at }: what the schedule last set
+// what a schedule can drive: a thermostat's target temperature, or a boiler's hot water setpoint (Weishaupt and alike)
+const HEAT_KINDS = {
+  target_temperature: { kind: 'room', measure: 'measure_temperature', min: 5, max: 30, step: 0.5, comfort: 21, normal: 17 },
+  'target_temperature.dhw': { kind: 'dhw', measure: 'measure_temperature.dhw', min: 10, max: 65, step: 1, comfort: 50, normal: 40 },
+};
 
 /**
  * Compact Widgets
@@ -1134,11 +1139,12 @@ class CompactWidgetsApp extends Homey.App {
     return s && typeof s === 'object' ? s : {};
   }
 
-  /** A schedule as sent by the widget, cleaned: temperatures 5..30 on 0.5, periods on 15 minutes, sorted, max 3 a day. */
-  static cleanSchedule(room) {
+  /** A schedule as sent by the widget, cleaned: temperatures in the capability's range and step, periods on 15 minutes, sorted, max 3 a day. */
+  static cleanSchedule(room, capability = 'target_temperature') {
+    const k = HEAT_KINDS[capability] || HEAT_KINDS.target_temperature;
     const temp = (v, def) => {
       const n = Number(v);
-      return Number.isFinite(n) ? Math.round(Math.min(30, Math.max(5, n)) * 2) / 2 : def;
+      return Number.isFinite(n) ? Math.round(Math.min(k.max, Math.max(k.min, n)) / k.step) * k.step : def;
     };
     const days = [];
     for (let d = 0; d < 7; d++) {
@@ -1149,7 +1155,12 @@ class CompactWidgetsApp extends Homey.App {
         .slice(0, 3);
       days.push(list);
     }
-    return { enabled: !!(room && room.enabled), comfort: temp(room && room.comfort, 21), normal: temp(room && room.normal, 17), days };
+    return { enabled: !!(room && room.enabled), comfort: temp(room && room.comfort, k.comfort), normal: temp(room && room.normal, k.normal), days };
+  }
+
+  /** Which capability a schedule drives on this device: the thermostat target first, else a hot water setpoint. */
+  static heatCapability(caps) {
+    return Object.keys(HEAT_KINDS).find((c) => caps && caps[c] && caps[c].setable !== false) || null;
   }
 
   static heatLevel(room, now) {
@@ -1166,13 +1177,19 @@ class CompactWidgetsApp extends Homey.App {
       try {
         const device = await this.api.devices.getDevice({ id });
         const caps = device.capabilitiesObj || {};
-        if (!caps.target_temperature) continue;
-        const room = CompactWidgetsApp.cleanSchedule(schedules[id] || { enabled: false, days: [[], [], [], [], [], [], []] });
+        const capability = CompactWidgetsApp.heatCapability(caps);
+        if (!capability) continue;
+        const k = HEAT_KINDS[capability];
+        const room = CompactWidgetsApp.cleanSchedule(schedules[id] || { enabled: false, days: [[], [], [], [], [], [], []] }, capability);
         rooms.push({
           id,
           name: device.name,
-          measure: caps.measure_temperature ? caps.measure_temperature.value : null,
-          target: caps.target_temperature.value,
+          kind: k.kind,
+          min: k.min,
+          max: k.max,
+          step: k.step,
+          measure: caps[k.measure] ? caps[k.measure].value : null,
+          target: caps[capability].value,
           schedule: room,
           configured: !!schedules[id],
           level: room.enabled ? CompactWidgetsApp.heatLevel(room, now) : null,
@@ -1189,10 +1206,10 @@ class CompactWidgetsApp extends Homey.App {
   async setHeatSchedule({ deviceId, schedule }) {
     if (typeof deviceId !== 'string' || !deviceId) throw new Error('Not allowed');
     const device = await this.api.devices.getDevice({ id: deviceId });
-    const cap = device.capabilitiesObj && device.capabilitiesObj.target_temperature;
-    if (!cap || cap.setable === false) throw new Error('Not allowed');
+    const capability = CompactWidgetsApp.heatCapability(device.capabilitiesObj);
+    if (!capability) throw new Error('Not allowed');
     const all = this.heatSchedules();
-    all[deviceId] = CompactWidgetsApp.cleanSchedule(schedule);
+    all[deviceId] = Object.assign(CompactWidgetsApp.cleanSchedule(schedule, capability), { capability });
     this.homey.settings.set(HEAT_KEY, all);
     await this.applyHeatSchedules(deviceId);
     this.homey.api.realtime('heatSchedules', { deviceId, at: Date.now() });
@@ -1209,7 +1226,8 @@ class CompactWidgetsApp extends Homey.App {
     const now = this.localNow();
     let changed = false;
     for (const [id, raw] of Object.entries(schedules)) {
-      const room = CompactWidgetsApp.cleanSchedule(raw);
+      const capability = raw && HEAT_KINDS[raw.capability] ? raw.capability : 'target_temperature';
+      const room = CompactWidgetsApp.cleanSchedule(raw, capability);
       if (!room.enabled) {
         if (applied[id]) { delete applied[id]; changed = true; }
         continue;
@@ -1219,7 +1237,7 @@ class CompactWidgetsApp extends Homey.App {
       const last = applied[id];
       if (last && last.level === level && !(force === id && last.temp !== temp)) continue;
       try {
-        await this.api.devices.setCapabilityValue({ deviceId: id, capabilityId: 'target_temperature', value: temp });
+        await this.api.devices.setCapabilityValue({ deviceId: id, capabilityId: capability, value: temp });
         applied[id] = { level, temp, at: Date.now() };
         changed = true;
         this.log(`Heating schedule: ${id} -> ${level} ${temp}`);
