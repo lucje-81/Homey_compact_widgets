@@ -72,6 +72,8 @@ const DEFAULT_TRAVEL = 15; // seconds a gate takes from end to end, when not set
 const VARIABLE_POLL_MS = 2000;
 // A gauge on a Logic variable (number) has this as its deviceId and the variable's id as its capability
 const LOGIC_DEVICE = 'logic';
+const HEAT_KEY = 'heatSchedules'; // thermostat id -> { enabled, comfort, normal, days: 7 x [[startMinute, endMinute]] }
+const HEAT_STATE_KEY = 'heatScheduleState'; // thermostat id -> { level, temp, at }: what the schedule last set
 
 /**
  * Compact Widgets
@@ -113,6 +115,8 @@ class CompactWidgetsApp extends Homey.App {
     };
     readLocation();
     this.homey.setInterval(readLocation, 6 * 3600 * 1000);
+
+    this.startHeatSchedules();
 
     this.homey.settings.on('set', (key) => {
       if (key === GATES_KEY) this.setupGates().catch((err) => this.error('gates', err));
@@ -1109,6 +1113,138 @@ class CompactWidgetsApp extends Homey.App {
       .sort((a, b) => (a.zone + a.name).localeCompare(b.zone + b.name)));
   }
 
+  // ---- Heating schedule (widget "Heating schedule"): per thermostat a comfort and a normal temperature, and per weekday
+  // up to three comfort periods; outside them the normal temperature. Set on the thermostat only when the level
+  // changes (or the schedule is edited), so a manual change on the valve holds until the next switch. ----
+
+  /** Local weekday (0 = Monday) and minute of the day in Homey's time zone. */
+  localNow() {
+    let zone;
+    try { zone = this.homey.clock.getTimezone(); } catch (err) { zone = undefined; }
+    const parts = {};
+    for (const p of new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())) {
+      parts[p.type] = p.value;
+    }
+    const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts.weekday);
+    return { day: Math.max(0, day), minute: Number(parts.hour) * 60 + Number(parts.minute) };
+  }
+
+  heatSchedules() {
+    const s = this.homey.settings.get(HEAT_KEY);
+    return s && typeof s === 'object' ? s : {};
+  }
+
+  /** A schedule as sent by the widget, cleaned: temperatures 5..30 on 0.5, periods on 15 minutes, sorted, max 3 a day. */
+  static cleanSchedule(room) {
+    const temp = (v, def) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.round(Math.min(30, Math.max(5, n)) * 2) / 2 : def;
+    };
+    const days = [];
+    for (let d = 0; d < 7; d++) {
+      const list = (room && Array.isArray(room.days) && Array.isArray(room.days[d]) ? room.days[d] : [])
+        .map((p) => [Math.round(Number(p && p[0]) / 15) * 15, Math.round(Number(p && p[1]) / 15) * 15])
+        .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && a >= 0 && b <= 1440 && a < b)
+        .sort((x, y) => x[0] - y[0])
+        .slice(0, 3);
+      days.push(list);
+    }
+    return { enabled: !!(room && room.enabled), comfort: temp(room && room.comfort, 21), normal: temp(room && room.normal, 17), days };
+  }
+
+  static heatLevel(room, now) {
+    return (room.days[now.day] || []).some(([a, b]) => now.minute >= a && now.minute < b) ? 'comfort' : 'normal';
+  }
+
+  /** What the widget shows: the chosen thermostats with their temperatures and schedules. */
+  async getHeatState(ids) {
+    const schedules = this.heatSchedules();
+    const applied = this.homey.settings.get(HEAT_STATE_KEY) || {};
+    const now = this.localNow();
+    const rooms = [];
+    for (const id of ids) {
+      try {
+        const device = await this.api.devices.getDevice({ id });
+        const caps = device.capabilitiesObj || {};
+        if (!caps.target_temperature) continue;
+        const room = CompactWidgetsApp.cleanSchedule(schedules[id] || { enabled: false, days: [[], [], [], [], [], [], []] });
+        rooms.push({
+          id,
+          name: device.name,
+          measure: caps.measure_temperature ? caps.measure_temperature.value : null,
+          target: caps.target_temperature.value,
+          schedule: room,
+          configured: !!schedules[id],
+          level: room.enabled ? CompactWidgetsApp.heatLevel(room, now) : null,
+          applied: applied[id] ? applied[id].level : null,
+        });
+      } catch (err) {
+        // device gone or not reachable: leave it out
+      }
+    }
+    return { rooms, now, language: this.homey.i18n.getLanguage() };
+  }
+
+  /** Save one thermostat's schedule from the widget and apply it now. */
+  async setHeatSchedule({ deviceId, schedule }) {
+    if (typeof deviceId !== 'string' || !deviceId) throw new Error('Not allowed');
+    const device = await this.api.devices.getDevice({ id: deviceId });
+    const cap = device.capabilitiesObj && device.capabilitiesObj.target_temperature;
+    if (!cap || cap.setable === false) throw new Error('Not allowed');
+    const all = this.heatSchedules();
+    all[deviceId] = CompactWidgetsApp.cleanSchedule(schedule);
+    this.homey.settings.set(HEAT_KEY, all);
+    await this.applyHeatSchedules(deviceId);
+    this.homey.api.realtime('heatSchedules', { deviceId, at: Date.now() });
+    return { schedule: all[deviceId] };
+  }
+
+  /**
+   * Set every enabled thermostat to the temperature of its level when the level changed since the last time
+   * (or for `force`, the one just edited). Remembers what it applied, also over a restart.
+   */
+  async applyHeatSchedules(force) {
+    const schedules = this.heatSchedules();
+    const applied = this.homey.settings.get(HEAT_STATE_KEY) || {};
+    const now = this.localNow();
+    let changed = false;
+    for (const [id, raw] of Object.entries(schedules)) {
+      const room = CompactWidgetsApp.cleanSchedule(raw);
+      if (!room.enabled) {
+        if (applied[id]) { delete applied[id]; changed = true; }
+        continue;
+      }
+      const level = CompactWidgetsApp.heatLevel(room, now);
+      const temp = room[level];
+      const last = applied[id];
+      if (last && last.level === level && !(force === id && last.temp !== temp)) continue;
+      try {
+        await this.api.devices.setCapabilityValue({ deviceId: id, capabilityId: 'target_temperature', value: temp });
+        applied[id] = { level, temp, at: Date.now() };
+        changed = true;
+        this.log(`Heating schedule: ${id} -> ${level} ${temp}`);
+      } catch (err) {
+        this.error(`Heating schedule: could not set ${id}`, err.message);
+      }
+    }
+    for (const id of Object.keys(applied)) {
+      if (!schedules[id]) { delete applied[id]; changed = true; }
+    }
+    if (changed) {
+      this.homey.settings.set(HEAT_STATE_KEY, applied);
+      this.homey.api.realtime('heatSchedules', { at: Date.now() });
+    }
+  }
+
+  /** Check the schedules at the start of every minute. */
+  startHeatSchedules() {
+    const tick = () => this.applyHeatSchedules().catch((err) => this.error('heating schedule', err));
+    const wait = 60000 - (Date.now() % 60000) + 500;
+    this.homey.setTimeout(() => {
+      tick();
+      this.homey.setInterval(tick, 60000);
+    }, wait);
+  }
 }
 
 module.exports = CompactWidgetsApp;

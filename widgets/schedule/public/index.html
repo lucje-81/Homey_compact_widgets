@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    /* The widget tells the dashboard its height once its layout is known, and keeps that height: every control is
+       always drawn (an empty period row too), lists open as the system's own pop-up */
+    html, body { overflow: hidden; }
+    body { margin: 0; color: var(--homey-text-color, #222);
+      font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-size: 13px; }
+    .title { font-size: 14px; font-weight: 600; margin: 0 0 4px 2px; }
+    .wrap { display: flex; gap: 14px; }
+    .side { flex: 1 1 0; min-width: 0; }
+    .week { flex: 1.2 1 0; min-width: 0; display: none; }
+    .wide .week { display: block; }
+    .wide .tabs, .wide .one { display: none; }
+    .row { display: flex; align-items: center; gap: 8px; height: 34px; }
+    .room { flex: 1; min-width: 0; height: 30px; font: inherit; font-size: 14px; font-weight: 600; color: inherit;
+      background: transparent; border: 1px solid rgba(127,127,127,.4); border-radius: 8px; padding: 0 6px; }
+    .room option, .time option { color: #222; }
+    .now { flex: none; font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sw { flex: none; position: relative; width: 40px; height: 22px; padding: 0; border: 0; border-radius: 11px;
+      background: rgba(127,127,127,.35); cursor: pointer; transition: background .15s; }
+    .sw span { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s; }
+    .sw.on { background: #3f9b2d; } .sw.on span { left: 20px; }
+    .lbl { flex: 1; min-width: 0; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+    .c-comfort { background: #e8833a; } .c-normal { background: #3a7bd5; }
+    .step { flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(127,127,127,.16);
+      color: inherit; font: inherit; font-size: 16px; font-weight: 700; line-height: 26px; cursor: pointer; }
+    .step:active { background: rgba(127,127,127,.3); }
+    .temp { flex: none; width: 52px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tabs { display: flex; gap: 3px; height: 30px; align-items: center; margin-top: 2px; }
+    .tab { flex: 1; height: 26px; padding: 0; border: 0; border-radius: 7px; background: rgba(127,127,127,.14); color: inherit;
+      font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab.sel { background: var(--homey-color-blue-500, #3a7bd5); color: #fff; }
+    .tab.today:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--homey-color-blue-500, #3a7bd5); }
+    .bar { position: relative; height: 16px; border-radius: 4px; background: rgba(58,123,213,.35); overflow: hidden; }
+    .bar .blk { position: absolute; top: 0; bottom: 0; background: #e8833a; }
+    .bar .nowline { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: currentColor; }
+    .one { height: 34px; padding-top: 4px; box-sizing: border-box; }
+    .ticks { display: flex; justify-content: space-between; font-size: 9px; opacity: .55; margin-top: 1px; }
+    .per { display: flex; align-items: center; gap: 6px; height: 32px; }
+    .per .n { flex: none; width: 16px; opacity: .6; font-size: 12px; }
+    .time { flex: 1; min-width: 0; height: 26px; font: inherit; font-size: 13px; color: inherit; background: transparent;
+      border: 1px solid rgba(127,127,127,.4); border-radius: 6px; padding: 0 2px; font-variant-numeric: tabular-nums; }
+    .x { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit;
+      opacity: .55; font-size: 14px; cursor: pointer; }
+    .x[disabled] { visibility: hidden; }
+    .copy { display: flex; gap: 6px; height: 32px; align-items: center; }
+    .copy button { flex: 1; height: 26px; border: 0; border-radius: 7px; background: rgba(127,127,127,.14); color: inherit; font: inherit;
+      font-size: 12px; cursor: pointer; }
+    .copy button:active { background: rgba(127,127,127,.3); }
+    .wday { display: flex; align-items: center; gap: 6px; height: 27px; cursor: pointer; }
+    .wday .d { flex: none; width: 22px; font-size: 12px; font-weight: 600; opacity: .75; }
+    .wday .bar { flex: 1; }
+    .wday.sel .d { opacity: 1; color: var(--homey-color-blue-500, #3a7bd5); }
+    .wday.sel .bar { box-shadow: 0 0 0 2px var(--homey-color-blue-500, #3a7bd5); }
+    .wticks { margin-left: 28px; }
+    .off { opacity: .45; }
+    .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
+  </style>
+</head>
+<body class="homey-widget">
+  <div id="root"></div>
+  <script>
+    var WIDE = 520; // from this width: the week overview next to the controls
+    var state = { rooms: [], now: { day: 0, minute: 0 }, sel: null, day: null, settings: {}, ready: false, lastHeight: 0, timer: null };
+
+    function t(k) { return Homey.__('sched.' + k); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function hhmm(m) { return (m === 1440 ? '24' : String(Math.floor(m / 60)).padStart(2, '0')) + ':' + String(m % 60).padStart(2, '0'); }
+    function deg(v) { return v == null || isNaN(Number(v)) ? '–' : Number(v).toLocaleString(state.language || undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '°'; }
+    function room() { return state.rooms.find(function (r) { return r.id === state.sel; }) || state.rooms[0]; }
+    function days() { return t('days').split(','); }
+
+    function timeOptions(sel, from, to, empty) {
+      var html = empty ? '<option value=""' + (sel == null ? ' selected' : '') + '>—</option>' : '';
+      for (var m = from; m <= to; m += 15) html += '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + hhmm(m) + '</option>';
+      return html;
+    }
+
+    function bar(periods, showNow) {
+      var html = '<div class="bar">';
+      (periods || []).forEach(function (p) {
+        html += '<span class="blk" style="left:' + (p[0] / 14.4).toFixed(2) + '%;width:' + ((p[1] - p[0]) / 14.4).toFixed(2) + '%"></span>';
+      });
+      if (showNow) html += '<span class="nowline" style="left:' + (state.now.minute / 14.4).toFixed(2) + '%"></span>';
+      return html + '</div>';
+    }
+    function ticks(cls) { return '<div class="ticks ' + (cls || '') + '"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>'; }
+
+    function render() {
+      var root = document.getElementById('root');
+      if (!state.rooms.length) {
+        root.innerHTML = '<div class="message">' + esc(t('choose')) + '</div>';
+        return finish();
+      }
+      var r = room();
+      state.sel = r.id;
+      if (state.day == null) state.day = state.now.day;
+      var s = r.schedule, d = state.day, list = s.days[d] || [];
+      var title = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
+      var opts = state.rooms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === r.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+      var side = '<div class="side">'
+        + '<div class="row"><select class="room" data-a="room">' + opts + '</select>'
+        + '<span class="now">' + deg(r.measure) + ' → ' + deg(r.target) + '</span></div>'
+        + '<div class="row"><span class="lbl">' + esc(t('active')) + '</span><button class="sw' + (s.enabled ? ' on' : '') + '" data-a="enabled" role="switch" aria-checked="' + s.enabled + '"><span></span></button></div>'
+        + '<div class="' + (s.enabled ? '' : 'off') + '">'
+        + ['comfort', 'normal'].map(function (lv) {
+          return '<div class="row"><span class="lbl"><span class="dot c-' + lv + '"></span>' + esc(t(lv)) + '</span>'
+            + '<button class="step" data-a="temp" data-l="' + lv + '" data-d="-1">−</button><span class="temp">' + deg(s[lv]) + '</span>'
+            + '<button class="step" data-a="temp" data-l="' + lv + '" data-d="1">+</button></div>';
+        }).join('')
+        + '<div class="tabs">' + days().map(function (n, i) {
+          return '<button class="tab' + (i === d ? ' sel' : '') + (i === state.now.day ? ' today' : '') + '" data-a="day" data-i="' + i + '">' + esc(n) + '</button>';
+        }).join('') + '</div>'
+        + '<div class="one">' + bar(list, d === state.now.day) + ticks() + '</div>';
+      for (var i = 0; i < 3; i++) {
+        var p = list[i];
+        side += '<div class="per"><span class="n">' + (i + 1) + '</span>'
+          + '<select class="time" data-a="start" data-i="' + i + '">' + timeOptions(p ? p[0] : null, 0, 1425, true) + '</select>'
+          + '<span>–</span>'
+          + '<select class="time" data-a="end" data-i="' + i + '"' + (p ? '' : ' disabled') + '>' + (p ? timeOptions(p[1], p[0] + 15, 1440, false) : '<option>—</option>') + '</select>'
+          + '<button class="x" data-a="del" data-i="' + i + '"' + (p ? '' : ' disabled') + '>✕</button></div>';
+      }
+      side += '<div class="copy"><button data-a="copy" data-to="work">' + esc(t('toWorkdays')) + '</button><button data-a="copy" data-to="all">' + esc(t('toAll')) + '</button></div>'
+        + '</div></div>';
+      var week = '<div class="week' + (s.enabled ? '' : ' off') + '"><div class="row"><span class="lbl">' + esc(t('week')) + '</span></div>'
+        + days().map(function (n, i) {
+          return '<div class="wday' + (i === d ? ' sel' : '') + '" data-a="day" data-i="' + i + '"><span class="d" data-a="day" data-i="' + i + '">' + esc(n) + '</span>' + bar(s.days[i], i === state.now.day) + '</div>';
+        }).join('') + ticks('wticks') + '</div>';
+      var wide = root.clientWidth >= WIDE;
+      root.innerHTML = title + '<div class="wrap' + (wide ? ' wide' : '') + '">' + side + week + '</div>';
+      finish();
+    }
+
+    // ---- editing: every change is saved (shortly after the last one) and applied by the app ----
+    function edit(fn) {
+      var r = room();
+      fn(r.schedule);
+      r.schedule.days[state.day] = (r.schedule.days[state.day] || []).filter(Boolean).sort(function (a, b) { return a[0] - b[0]; });
+      render();
+      clearTimeout(state.timer);
+      var id = r.id, schedule = r.schedule;
+      state.saving = true;
+      state.timer = setTimeout(function () {
+        Homey.api('POST', '/set', { deviceId: id, schedule: schedule })
+          .then(function (res) { state.saving = false; if (res && res.schedule) { r.schedule = res.schedule; r.configured = true; } load(); })
+          .catch(function () { state.saving = false; load(); });
+      }, 700);
+    }
+
+    function onClick(e) {
+      var el = e.target.closest('[data-a]');
+      if (!el || el.tagName === 'SELECT') return;
+      var a = el.getAttribute('data-a'), i = Number(el.getAttribute('data-i'));
+      if (a === 'day') { state.day = i; render(); return; }
+      if (a === 'enabled') edit(function (s) { s.enabled = !s.enabled; });
+      if (a === 'temp') {
+        var lv = el.getAttribute('data-l'), dir = Number(el.getAttribute('data-d'));
+        edit(function (s) { s[lv] = Math.min(30, Math.max(5, Math.round((Number(s[lv]) + dir * 0.5) * 2) / 2)); });
+      }
+      if (a === 'del') edit(function (s) { s.days[state.day].splice(i, 1); });
+      if (a === 'copy') {
+        var to = el.getAttribute('data-to');
+        edit(function (s) {
+          var src = JSON.stringify(s.days[state.day] || []);
+          for (var d = 0; d < 7; d++) if (to === 'all' || d < 5) s.days[d] = JSON.parse(src);
+        });
+      }
+    }
+
+    function onChange(e) {
+      var el = e.target, a = el.getAttribute('data-a'), i = Number(el.getAttribute('data-i'));
+      if (a === 'room') { state.sel = el.value; render(); return; }
+      if (a === 'start') {
+        if (el.value === '') { edit(function (s) { s.days[state.day].splice(i, 1); }); return; }
+        var v = Number(el.value);
+        edit(function (s) {
+          var list = s.days[state.day] = s.days[state.day] || [], p = list[i];
+          if (p) { p[0] = v; if (p[1] <= v) p[1] = Math.min(1440, v + 15); }
+          else list.push([v, Math.min(1440, v + 120)]);
+        });
+      }
+      if (a === 'end') edit(function (s) { var p = s.days[state.day][i]; if (p) p[1] = Number(el.value); });
+    }
+
+    // ---- height: measured once the layout is known, then kept ----
+    function finish() {
+      var height = Math.ceil(document.getElementById('root').getBoundingClientRect().bottom + 2);
+      if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
+      else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
+    }
+
+    function load() {
+      var ids = Homey.getDeviceIds ? Homey.getDeviceIds() : [];
+      if (!ids.length) { state.rooms = []; return render(); }
+      Homey.api('GET', '/state?ids=' + encodeURIComponent(ids.join(',')))
+        .then(function (data) {
+          state.rooms = (data && data.rooms) || [];
+          state.now = (data && data.now) || state.now;
+          state.language = data && data.language;
+          render();
+        })
+        .catch(function (err) { document.getElementById('root').innerHTML = '<div class="message">' + esc(err && err.message ? err.message : err) + '</div>'; finish(); });
+    }
+
+    function onHomeyReady(Homey) {
+      state.settings = Homey.getSettings() || {};
+      var root = document.getElementById('root');
+      root.addEventListener('click', onClick);
+      root.addEventListener('change', onChange);
+      Homey.on('heatSchedules', function () { if (!state.saving) load(); });
+      var lastWidth = root.clientWidth;
+      window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
+      setInterval(function () { if (!state.saving) load(); }, 60000); // temperatures and the "now" line
+      load();
+    }
+  </script>
+</body>
+</html>

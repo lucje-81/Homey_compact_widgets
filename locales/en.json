@@ -309,5 +309,15 @@
   "car_h": "h",
   "car_m": "m",
   "car_mode_now": "Charges when plugged in",
-  "car_mode_timer": "Charges on schedule"
+  "car_mode_timer": "Charges on schedule",
+  "sched": {
+    "choose": "Choose the radiator thermostats in the settings of this widget.",
+    "active": "Schedule on",
+    "comfort": "Comfort",
+    "normal": "Normal",
+    "days": "Mo,Tu,We,Th,Fr,Sa,Su",
+    "toWorkdays": "Copy to weekdays",
+    "toAll": "Copy to all days",
+    "week": "Week"
+  }
 }

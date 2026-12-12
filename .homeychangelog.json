@@ -1,4 +1,8 @@
 {
+  "0.29.0": {
+    "en": "New widget Heating schedule: per radiator thermostat a comfort and a normal temperature and per weekday up to three comfort periods, set on the valve at each switch",
+    "nl": "Nieuwe widget Verwarmingsschema: per thermostaatkraan een comfort- en een normale temperatuur en per weekdag tot drie comfortperiodes, ingesteld op de kraan bij elke overgang"
+  },
   "0.28.0": {
     "en": "New Car widget: battery, range, charging, lock, charge limit, mileage and a refresh button",
     "nl": "Nieuwe widget Auto: batterij, bereik, laden, slot, laadlimiet, kilometerstand en een knop om te verversen"
