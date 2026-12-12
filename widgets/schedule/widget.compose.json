@@ -1,0 +1,31 @@
+{
+  "name": {
+    "en": "Heating schedule",
+    "nl": "Verwarmingsschema"
+  },
+  "devices": {
+    "type": "global",
+    "singular": false
+  },
+  "settings": [
+    {
+      "id": "title",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Title (optional)",
+        "nl": "Titel (optioneel)"
+      }
+    }
+  ],
+  "api": {
+    "getState": {
+      "method": "GET",
+      "path": "/state"
+    },
+    "setSchedule": {
+      "method": "POST",
+      "path": "/set"
+    }
+  }
+}

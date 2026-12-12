@@ -19,6 +19,7 @@ this app puts **several gauges in one widget**, so a full energy dashboard fits 
 | **Music** | Speakers (Sonos): album cover, controls, volume, Sonos favourites and playlists |
 | **Robot vacuum** | The robot driving its lanes or in its dock, battery, start / back to the dock, mode, suction, water, wear |
 | **Car** | Battery and range in a ring around a drawn car, charging or climate, locked, charge limit, charging power, ready in, mileage, outside, refresh |
+| **Heating schedule** | Per radiator thermostat a comfort and a normal temperature and per weekday up to three comfort periods; a week overview when the widget is wide |
 | **Space** | Empty room, a line or a heading, to line up columns |
 
 Every widget follows Homey's light and dark theme, keeps its height (controls stay, dimmed, instead of folding away),
@@ -167,6 +168,15 @@ A card per robot vacuum, on Homey's standard values (on/off, battery), with extr
 - Suction (quiet, standard, medium, turbo) and water (low, medium, high) shown as levels; not settable, as the Xiaomi
   app passes these on wrongly to the robot
 - What is left of the main brush, side brush and filter, from the device settings (only these three are read out)
+
+## Heating schedule widget (v0.29)
+
+- Choose the radiator thermostats (any device with a settable *target temperature*) in the widget's settings
+- Per thermostat: schedule on/off, a **comfort** and a **normal** temperature (− / + per 0.5 °C) and per weekday up to **three comfort periods** (15-minute steps); outside them the normal temperature, like a boiler's time program
+- *Copy to weekdays* / *Copy to all days* copies the day shown
+- From about 520 px wide the week is shown next to the controls (tap a day to edit it); narrower, day tabs with one bar
+- The app checks every minute and sets the thermostat only when the level changes (or when you edit the temperature of the level that is on now), so a manual change on the valve holds until the next switch
+- Fixed height: all rows are always drawn, the lists open as the system's own pop-up
 
 ## Space widget (v0.18)
 

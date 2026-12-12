@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "compact.widgets",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -1730,6 +1730,38 @@
         }
       ],
       "id": "vacuum"
+    },
+    "schedule": {
+      "name": {
+        "en": "Heating schedule",
+        "nl": "Verwarmingsschema"
+      },
+      "devices": {
+        "type": "global",
+        "singular": false
+      },
+      "settings": [
+        {
+          "id": "title",
+          "type": "text",
+          "value": "",
+          "title": {
+            "en": "Title (optional)",
+            "nl": "Titel (optioneel)"
+          }
+        }
+      ],
+      "api": {
+        "getState": {
+          "method": "GET",
+          "path": "/state"
+        },
+        "setSchedule": {
+          "method": "POST",
+          "path": "/set"
+        }
+      },
+      "id": "schedule"
     }
   }
 }
