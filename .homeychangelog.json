@@ -1,4 +1,8 @@
 {
+  "0.29.1": {
+    "en": "Heating schedule: week overview below the controls in a narrow column (tap a day to edit it)",
+    "nl": "Verwarmingsschema: weekoverzicht onder de bediening in een smalle kolom (tik op een dag om die te bewerken)"
+  },
   "0.29.0": {
     "en": "New widget Heating schedule: per radiator thermostat a comfort and a normal temperature and per weekday up to three comfort periods, set on the valve at each switch",
     "nl": "Nieuwe widget Verwarmingsschema: per thermostaatkraan een comfort- en een normale temperatuur en per weekdag tot drie comfortperiodes, ingesteld op de kraan bij elke overgang"
