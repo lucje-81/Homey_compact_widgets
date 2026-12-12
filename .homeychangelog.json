@@ -1,4 +1,8 @@
 {
+  "0.28.0": {
+    "en": "New Car widget: battery, range, charging, lock, charge limit, mileage and a refresh button",
+    "nl": "Nieuwe widget Auto: batterij, bereik, laden, slot, laadlimiet, kilometerstand en een knop om te verversen"
+  },
   "0.27.0": {
     "en": "Gauges widget: switches for on/off values and choice lists for values with a fixed set of choices, both adjustable; one row of fixed height each",
     "nl": "Widget Meters: schakelaars voor aan/uit-waarden en keuzelijsten voor waarden met vaste keuzes, beide instelbaar; elk één rij met vaste hoogte"
