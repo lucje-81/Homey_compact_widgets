@@ -1,4 +1,8 @@
 {
+  "0.30.1": {
+    "en": "Heating schedule, hot water: sets both the normal and the reduced hot water setpoint, so the boiler's own hot water program no longer matters",
+    "nl": "Verwarmingsschema, warm water: zet zowel het normale als het verlaagde warmwatersetpunt, zodat het eigen warmwaterprogramma van de ketel niet meer uitmaakt"
+  },
   "0.30.0": {
     "en": "Heating schedule: also drives a boiler's hot water setpoint (Weishaupt), with its own range",
     "nl": "Verwarmingsschema: stuurt ook het warmwatersetpunt van een ketel (Weishaupt), met zijn eigen bereik"

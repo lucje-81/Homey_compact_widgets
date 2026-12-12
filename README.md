@@ -175,7 +175,7 @@ A card per robot vacuum, on Homey's standard values (on/off, battery), with extr
 - Per thermostat: schedule on/off, a **comfort** and a **normal** temperature (− / + per 0.5 °C) and per weekday up to **three comfort periods** (15-minute steps); outside them the normal temperature, like a boiler's time program
 - *Copy to weekdays* / *Copy to all days* copies the day shown
 - The week overview (tap a day to edit it) is shown next to the controls from about 520 px wide, below them when narrower
-- **Hot water** (v0.30): choose a boiler with a settable hot water setpoint (`target_temperature.dhw`, e.g. Weishaupt WTC) and the schedule switches that setpoint between comfort and normal (10–65 °C, 1 °C steps). Every switch is a write to the boiler, so keep the number of periods small
+- **Hot water** (v0.30): choose a boiler with a settable hot water setpoint (`target_temperature.dhw`, e.g. Weishaupt WTC) and the schedule switches that setpoint between comfort and normal (10–65 °C, 1 °C steps). It writes the reduced hot water setpoint (`target_temperature.dhw_reduced`) to the same value, so the boiler's own hot water program (which Homey cannot change) no longer matters. Every switch is two writes to the boiler, so keep the number of periods small
 - The app checks every minute and sets the thermostat only when the level changes (or when you edit the temperature of the level that is on now), so a manual change on the valve holds until the next switch
 - Fixed height: all rows are always drawn, the lists open as the system's own pop-up
 

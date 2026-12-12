@@ -77,7 +77,9 @@ const HEAT_STATE_KEY = 'heatScheduleState'; // thermostat id -> { level, temp, a
 // what a schedule can drive: a thermostat's target temperature, or a boiler's hot water setpoint (Weishaupt and alike)
 const HEAT_KINDS = {
   target_temperature: { kind: 'room', measure: 'measure_temperature', min: 5, max: 30, step: 0.5, comfort: 21, normal: 17 },
-  'target_temperature.dhw': { kind: 'dhw', measure: 'measure_temperature.dhw', min: 10, max: 65, step: 1, comfort: 50, normal: 40 },
+  // the boiler's own hot water program switches between its normal and reduced setpoint and cannot be set from Homey,
+  // so both get the same value: whatever that program does, the schedule's temperature holds
+  'target_temperature.dhw': { kind: 'dhw', measure: 'measure_temperature.dhw', also: ['target_temperature.dhw_reduced'], min: 10, max: 65, step: 1, comfort: 50, normal: 40 },
 };
 
 /**
@@ -1238,6 +1240,10 @@ class CompactWidgetsApp extends Homey.App {
       if (last && last.level === level && !(force === id && last.temp !== temp)) continue;
       try {
         await this.api.devices.setCapabilityValue({ deviceId: id, capabilityId: capability, value: temp });
+        for (const extra of HEAT_KINDS[capability].also || []) {
+          await this.api.devices.setCapabilityValue({ deviceId: id, capabilityId: extra, value: temp })
+            .catch((err) => this.error(`Heating schedule: could not set ${id} ${extra}`, err.message));
+        }
         applied[id] = { level, temp, at: Date.now() };
         changed = true;
         this.log(`Heating schedule: ${id} -> ${level} ${temp}`);
