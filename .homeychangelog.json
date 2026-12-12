@@ -1,4 +1,8 @@
 {
+  "0.30.0": {
+    "en": "Heating schedule: also drives a boiler's hot water setpoint (Weishaupt), with its own range",
+    "nl": "Verwarmingsschema: stuurt ook het warmwatersetpunt van een ketel (Weishaupt), met zijn eigen bereik"
+  },
   "0.29.1": {
     "en": "Heating schedule: week overview below the controls in a narrow column (tap a day to edit it)",
     "nl": "Verwarmingsschema: weekoverzicht onder de bediening in een smalle kolom (tik op een dag om die te bewerken)"
