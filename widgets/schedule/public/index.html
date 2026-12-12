@@ -10,11 +10,12 @@
       font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-size: 13px; }
     .title { font-size: 14px; font-weight: 600; margin: 0 0 4px 2px; }
-    .wrap { display: flex; gap: 14px; }
+    /* the week overview (tap a day to edit it): next to the controls when the widget is wide, below them otherwise */
+    .wrap { display: flex; flex-direction: column; gap: 4px; }
+    .wrap.wide { flex-direction: row; gap: 14px; }
     .side { flex: 1 1 0; min-width: 0; }
-    .week { flex: 1.2 1 0; min-width: 0; display: none; }
-    .wide .week { display: block; }
-    .wide .tabs, .wide .one { display: none; }
+    .week { flex: 1.2 1 0; min-width: 0; }
+    .tabs, .one { display: none; }
     .row { display: flex; align-items: center; gap: 8px; height: 34px; }
     .room { flex: 1; min-width: 0; height: 30px; font: inherit; font-size: 14px; font-weight: 600; color: inherit;
       background: transparent; border: 1px solid rgba(127,127,127,.4); border-radius: 8px; padding: 0 6px; }
