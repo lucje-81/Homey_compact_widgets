@@ -82,6 +82,13 @@
     .water.b { opacity: .22; animation-duration: 3.1s; animation-direction: alternate-reverse; }
     @keyframes slosh { from { transform: translateX(-8px); } to { transform: translateX(6px); } }
     .tumble { transform-origin: 32px 32px; animation: turn 2.4s linear infinite; animation-delay: var(--t, 0s); }
+    .k-vacuum .bot { transform-box: view-box; animation: lanes 9s ease-in-out infinite; animation-delay: var(--t, 0s); }
+    @keyframes lanes { 0% { transform: translate(-7px, -6px); } 22% { transform: translate(7px, -6px); } 30% { transform: translate(7px, 0); }
+      52% { transform: translate(-7px, 0); } 60% { transform: translate(-7px, 6px); } 82% { transform: translate(7px, 6px); } 100% { transform: translate(-7px, -6px); } }
+    .k-vacuum .brush { transform-box: fill-box; transform-origin: 50% 50%; animation: vspin .5s linear infinite; }
+    @keyframes vspin { to { transform: rotate(360deg); } }
+    .k-vacuum .lidar, .k-vacuum .bolt { animation: vblink 1.4s ease-in-out infinite; }
+    @keyframes vblink { 50% { opacity: .35; } }
     .k-dryer .tumble { animation: tumble 3s cubic-bezier(.45,.05,.55,.95) infinite; animation-delay: var(--t, 0s); }
     @keyframes turn { to { transform: rotate(360deg); } }
     @keyframes tumble { 0% { transform: rotate(0); } 45% { transform: rotate(200deg); } 55% { transform: rotate(190deg); } 100% { transform: rotate(360deg); } }
@@ -160,6 +167,7 @@
     // ---- What kind of appliance ----
     function kindOf(d) {
       var c = String(d.virtualClass || d.class || '').toLowerCase();
+      if (/vacuum/.test(c)) return 'vacuum';
       if (/dishwasher/.test(c)) return 'dishwasher';
       if (/dryer/.test(c)) return 'dryer';
       if (/washer|washingmachine/.test(c)) return 'washer';
@@ -168,6 +176,7 @@
       if (has(d, 'localthings_dry_cycle') || has(d, 'localthings_dry_cycle_t00') || has(d, 'homeconnect_dryer_process_phase')) return 'dryer';
       if (has(d, 'homeconnect_program_phase')) return 'dishwasher';
       var n = String(d.name || '').toLowerCase();
+      if (/stofzuig|vacuum|robot|sauger/.test(n)) return 'vacuum';
       if (/vaatwas|afwas|dish|spül/.test(n)) return 'dishwasher';
       if (/droog|dryer|trockner/.test(n)) return 'dryer';
       if (/wasma|wash|wasch/.test(n)) return 'washer';
@@ -195,6 +204,13 @@
         if (num(val(d, 'localthings_progress')) === 100 || /finish|end|complete/.test(m)) return 'finished';
         if (/error|fault/.test(m)) return 'error';
         return m ? 'idle' : 'unknown';
+      }
+      // a robot vacuum: on is cleaning (its own state, when it gives one, says so too)
+      if (kindOf(d) === 'vacuum') {
+        var vs = String(val(d, 'vacuumcleaner_state') || '').toLowerCase();
+        if (/clean|spot|mop/.test(vs)) return 'running';
+        if (/pause|stop/.test(vs) && val(d, 'onoff') === true) return 'paused';
+        return val(d, 'onoff') === true ? 'running' : 'off';
       }
       if (val(d, 'onoff') === false) return 'off';
       // Only a power reading (a smart plug): drawing power means running.
@@ -294,6 +310,7 @@
       } else if (st === 'finished' || st === 'action' || st === 'error') {
         ring += '<circle class="ring" cx="32" cy="32" r="29.5"/>';
       }
+      if (kind === 'vacuum') return robotSvg(ring, moving);
       var out = '<svg viewBox="0 0 64 64" class="k-' + kind + '"><defs><clipPath id="' + p + '">'
         + (kind === 'dishwasher' ? '<rect x="19" y="21" width="26" height="25" rx="3"/>' : '<circle cx="32" cy="33" r="15.5"/>')
         + '</clipPath></defs>' + ring + '<circle class="body" cx="32" cy="32" r="25"/>';
@@ -355,6 +372,23 @@
       return out + '</svg>';
     }
 
+    // A robot vacuum (as in the Robot vacuum widget), seen from above: driving its lanes while it cleans, in its dock
+    // otherwise, with a flash while it charges
+    var robotCharging = false;
+    function robotSvg(ring, moving) {
+      var out = '<svg viewBox="0 0 64 64" class="k-vacuum">' + ring + '<circle class="body" cx="32" cy="32" r="25"/>';
+      if (!moving) out += '<rect x="22" y="47" width="20" height="5" rx="2" fill="#3a3e48" stroke="rgba(255,255,255,.15)" stroke-width=".8"/>';
+      out += '<g' + (moving ? ' class="bot"' : ' transform="translate(0 4)"') + '>'
+        + '<circle cx="32" cy="32" r="12.5" fill="#e9ebef" stroke="rgba(0,0,0,.25)" stroke-width="1"/>'
+        + '<path d="M21.5 27a12.5 12.5 0 0 1 21 0" fill="none" stroke="#9aa0aa" stroke-width="2.2" stroke-linecap="round"/>'
+        + '<circle cx="32" cy="31" r="4" fill="#2a2d35"/><circle' + (moving ? ' class="lidar"' : '') + ' cx="32" cy="31" r="1.6" fill="var(--a)"/>'
+        + '<circle cx="32" cy="38.5" r="1.2" fill="#9aa0aa"/>';
+      if (moving) out += '<g class="brush"><path d="M20.5 22.5l3 3M23.5 22.5l-3 3" stroke="#9aa0aa" stroke-width="1.2" stroke-linecap="round"/></g>';
+      out += '</g>';
+      if (!moving && robotCharging) out += '<path class="bolt" d="M33.5 9l-4 6h3l-1.5 5 4.5-6.5h-3z" fill="#1db973"/>';
+      return out + '</svg>';
+    }
+
     // Small line icons for the tiles and buttons
     var ICONS = {
       appl_program: 'M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8.5 9h7M8.5 12.5h7M8.5 16h4',
@@ -413,6 +447,10 @@
       var door = val(d, 'homeconnect_door_state');
       var cls = 'card st-' + st + (d.missing || d.available === false ? ' na' : '') + (isOpen(d, st) ? ' open' : '') + (detailsMode() === 'always' ? ' fixed' : '');
       var word = Homey.__(({ idle: 'appl_chip_idle', ready: 'appl_chip_ready', delayed: 'appl_chip_delayed' })[st] || STATE_KEYS[st]);
+      // a robot vacuum: cleaning, or home in its dock (charging while its battery is not full)
+      var battery = num(val(d, 'measure_battery'));
+      robotCharging = kind === 'vacuum' && battery != null && battery < 100;
+      if (kind === 'vacuum') word = Homey.__(st === 'running' ? 'vac_cleaning' : st === 'paused' ? STATE_KEYS[st] : robotCharging ? 'vac_charging' : 'vac_docked');
       var eyebrow = null, headline = esc(word), sub = [];
       var isWord = true;
       if (st === 'running' || st === 'paused') {
@@ -421,6 +459,7 @@
         if (remaining != null) headline = esc(hm(remaining)) + '<small>' + esc(remaining >= 60 ? Homey.__('appl_hours') : Homey.__('appl_min')) + '</small>';
         if (remaining != null && remaining > 0) sub.push(esc(Homey.__('appl_done_at')) + ' <b>' + esc(clock(remaining)) + '</b>');
         if (phase) sub.push(esc(phase)); else if (program) sub.push(esc(program));
+        if (kind === 'vacuum' && battery != null) sub.push(esc(Homey.__('vac_battery')) + ' ' + Math.round(battery) + '%');
       } else if (st === 'delayed') {
         var startIn = num(val(d, 'homeconnect_start_in_relative'));
         eyebrow = Homey.__('appl_chip_delayed');
@@ -435,6 +474,7 @@
         if (door === 'Open') sub.push(esc(Homey.__('appl_door_open')));
         var w = num(val(d, 'measure_power'));
         if (w != null && w >= 1) sub.push(Math.round(w) + ' W');
+        if (kind === 'vacuum' && battery != null) sub.push(esc(Homey.__('vac_battery')) + ' ' + Math.round(battery) + '%');
       }
       var html = '<div class="' + cls + '" data-id="' + esc(d.id) + '"><div class="top"><div class="art">' + artSvg(kind, st, progress) + '</div><div class="txt">'
         + '<div class="name">' + esc(d.name) + '</div>'

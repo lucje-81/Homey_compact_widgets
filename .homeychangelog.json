@@ -1,4 +1,8 @@
 {
+  "0.31.3": {
+    "en": "Appliances widget: a robot vacuum drawn as a robot (cleaning, in its dock, charging) with its battery",
+    "nl": "Widget Huishoudapparaten: een robotstofzuiger getekend als robot (aan het zuigen, in het dock, laadt op) met zijn accu"
+  },
   "0.31.2": {
     "en": "Car widget: setting to leave out the tiles, for a small card",
     "nl": "Widget Auto: instelling om de tegels weg te laten, voor een kleine kaart"
