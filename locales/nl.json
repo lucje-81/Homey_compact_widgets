@@ -332,5 +332,17 @@
   "usage_none": "Dit toestel heeft geen meter voor stroom, gas of water.",
   "usage_solar": "Zon",
   "usage_yield": "opbrengst",
-  "usage_now": "nu"
+  "usage_now": "nu",
+  "waste_address": "Vul je adres in bij de instellingen van de widget (postcode, straat en huisnummer).",
+  "waste_postcode": "Recycle! kent postcode {p} niet.",
+  "waste_street": "Recycle! vindt die straat of dat huisnummer niet. Kijk de schrijfwijze na zoals in de Recycle!-app.",
+  "waste_fetch": "Recycle! antwoordt niet. De widget probeert het later opnieuw.",
+  "waste_loading": "Kalender ophalen…",
+  "waste_none": "Geen ophalingen gevonden voor de komende weken.",
+  "waste_today": "Vandaag",
+  "waste_tomorrow": "Morgen",
+  "waste_in_days": "over {n} dagen",
+  "waste_next": "Volgende ophaling",
+  "waste_put_out": "Vanavond buitenzetten",
+  "waste_today_out": "Vandaag ophaling"
 }

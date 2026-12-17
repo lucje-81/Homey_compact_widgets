@@ -21,6 +21,7 @@ Every widget (but Spacer) has a **Scale (%)** setting (50–200, 100 normal): th
 | **Music** | Speakers (Sonos): album cover, controls, volume, Sonos favourites and playlists |
 | **Robot vacuum** | The robot driving its lanes or in its dock, battery, start / back to the dock, mode, suction, water, wear |
 | **Car** | Battery and range in a ring around a drawn car, charging or climate, locked, charge limit, charging power, ready in, mileage, outside, refresh |
+| **Waste collection** | Belgium (Recycle!): the next collection with its kinds of waste, two weeks with a dot per kind, amber the evening before |
 | **Heating schedule** | Per radiator thermostat (or a boiler's hot water setpoint) a comfort and a normal temperature and per weekday up to three comfort periods, with a week overview |
 | **Space** | Empty room, a line or a heading, to line up columns |
 
@@ -178,6 +179,15 @@ A card per robot vacuum, on Homey's standard values (on/off, battery), with extr
 - Suction (quiet, standard, medium, turbo) and water (low, medium, high) shown as levels; not settable, as the Xiaomi
   app passes these on wrongly to the robot
 - What is left of the main brush, side brush and filter, from the device settings (only these three are read out)
+
+## Waste collection widget (v0.33)
+
+- For an address in **Belgium**: the collection calendar from Recycle! (the same data as the Recycle! app and recycleapp.be). Fill in postcode, street and house number in the widget's settings; the app fetches the calendar once or twice a day and keeps it
+- The next collection: the day large (*Wednesday*, *Tomorrow*, *Today*), the kinds of waste as drawn symbols in their colours with their names, the date and how many days to go
+- Below: two weeks from today, a dot per kind of waste on each collection day; the next one outlined
+- From an hour of your choice on the day before (16:00 to start with) the widget turns amber: put it out tonight; on the day itself until noon
+- One height in every state; in a narrow column the names go under the symbols
+- Recycle! has no documented API: the widget uses the one the website uses. Should Recycle! change it, the widget says so until the app is updated
 
 ## Heating schedule widget (v0.29)
 

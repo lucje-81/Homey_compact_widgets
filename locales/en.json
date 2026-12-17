@@ -332,5 +332,17 @@
   "usage_none": "This device has no meter for electricity, gas or water.",
   "usage_solar": "Solar",
   "usage_yield": "yield",
-  "usage_now": "now"
+  "usage_now": "now",
+  "waste_address": "Fill in your address in the widget settings (postcode, street and house number).",
+  "waste_postcode": "Recycle! does not know postcode {p}.",
+  "waste_street": "Recycle! cannot find that street or house number. Check the spelling as in the Recycle! app.",
+  "waste_fetch": "Recycle! does not answer. The widget will try again later.",
+  "waste_loading": "Getting the calendar…",
+  "waste_none": "No collections found for the coming weeks.",
+  "waste_today": "Today",
+  "waste_tomorrow": "Tomorrow",
+  "waste_in_days": "in {n} days",
+  "waste_next": "Next collection",
+  "waste_put_out": "Put out tonight",
+  "waste_today_out": "Collection today"
 }

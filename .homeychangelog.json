@@ -1,4 +1,8 @@
 {
+  "0.33.0": {
+    "en": "New widget Waste collection (Belgium, Recycle!): the next collection large with its kinds of waste, two weeks below, amber the evening before.",
+    "nl": "Nieuwe widget Afvalophaling (België, Recycle!): de volgende ophaling groot met de afvalsoorten, twee weken eronder, oranje de avond ervoor."
+  },
   "0.32.2": {
     "en": "Appliances, charger, TV, music, energy, heating, vacuum and car keep the same height in every state (the line under the big value is always there, on one line; the charger's phases stay, dimmed, when not charging). Appliances: the finish time sits next to the time left.",
     "nl": "Huishoudtoestellen, laadpaal, tv, muziek, energie, verwarming, stofzuiger en auto blijven in elke toestand even hoog (de regel onder de grote waarde staat er altijd, op één regel; de fases van de laadpaal blijven gedimd staan als er niet geladen wordt). Huishoudtoestellen: het eindtijdstip staat naast de resterende tijd."
