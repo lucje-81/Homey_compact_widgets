@@ -34,7 +34,10 @@
     .headline { font-size: var(--big); font-weight: 700; line-height: 1.08; letter-spacing: -.01em; margin-top: 1px;
       font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .headline small { font-size: .5em; font-weight: 600; margin-left: 3px; opacity: .65; letter-spacing: 0; }
-    .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; opacity: .78; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; min-height: 1.3em; opacity: .78; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    /* the line is always there, empty when there is nothing to say: the card keeps its height in every state */
+    .sub.none { visibility: hidden; }
+    .phases.idle { opacity: .4; }
     .sub b { font-weight: 700; }
     @container (max-width: 250px) {
       .top { flex-direction: column; gap: 6px; text-align: center; padding-top: 2px; }
@@ -334,12 +337,12 @@
       var lim = find(d, 'maxCurrent');
       return s && s !== 'auto' ? Number(s) : (lim && Number(lim.value) > 0 ? Number(lim.value) : (Math.max.apply(null, vals.concat([0])) > 16 ? 32 : 16));
     }
-    function phasesHtml(d) {
+    function phasesHtml(d, idle) {
       var cur = phaseCaps(d, 'current');
       if (!cur.length) return '';
       var vals = cur.map(function (c) { return Math.max(0, Number(c.value) || 0); });
       var max = maxCurrentOf(d, vals);
-      return '<div class="phases">' + cur.map(function (c, i) {
+      return '<div class="phases' + (idle ? ' idle' : '') + '">' + cur.map(function (c, i) {
         var v = vals[i];
         return '<span class="ph"><span class="lab">' + (cur.length > 1 ? 'L' + (i + 1) : 'I') + '</span><span class="bar"><i style="width:' + Math.min(100, v / max * 100).toFixed(1) + '%"></i></span>'
           + '<span class="a">' + loc(v, v === 0 ? 0 : v >= 10 ? 1 : 2) + ' A</span></span>';
@@ -389,8 +392,9 @@
         + '<div class="top"><div class="art">' + chargerArt(kind, ring) + '</div><div class="txt"><div class="name">' + esc(d.name) + '</div>'
         + '<div class="eyebrow"><i></i><span>' + esc(Homey.__(kind)) + '</span></div>'
         + '<div class="headline">' + esc(parts[0]) + '<small>' + esc(parts[1]) + '</small></div>'
-        + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '') + '</div></div>';
-      if (live || kind === 'paused') html += phasesHtml(d);
+        + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '<div class="sub none">&nbsp;</div>') + '</div></div>';
+      // the phases stay while not charging (dimmed, at 0 A), so the card does not grow when charging starts
+      html += phasesHtml(d, !(live || kind === 'paused'));
 
       var toggle = d.caps.find(function (c) { return c.id === 'evcharger_charging' && c.setable; });
       if (toggle) {
