@@ -104,6 +104,22 @@
         "en": "Apps (names, separated by commas; empty: the well-known ones)",
         "nl": "Apps (namen, gescheiden door komma's; leeg: de bekende)"
       }
+    },
+    {
+      "id": "scale",
+      "type": "number",
+      "value": 100,
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "title": {
+        "en": "Scale (%)",
+        "nl": "Schaal (%)"
+      },
+      "hint": {
+        "en": "Makes the whole widget smaller or larger: text, drawings and spacing together, and so its height. 100 is normal.",
+        "nl": "Maakt de hele widget kleiner of groter: tekst, tekeningen en marges samen, en dus ook zijn hoogte. 100 is normaal."
+      }
     }
   ]
 }

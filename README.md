@@ -3,6 +3,8 @@
 Small, configurable dashboard widgets for Homey Pro. The default dashboard widgets show one value per (large) tile;
 this app puts **several gauges in one widget**, so a full energy dashboard fits on one screen.
 
+Every widget (but Spacer) has a **Scale (%)** setting (50–200, 100 normal): the whole widget smaller or larger, text, drawings and spacing together, and its height with it. On top of *Size* where a widget has that. In the web dashboard it is a slider.
+
 ## The widgets at a glance
 
 | Widget | What it shows and does |

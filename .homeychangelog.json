@@ -1,4 +1,8 @@
 {
+  "0.32.0": {
+    "en": "Every widget: a Scale (%) setting that makes it smaller or larger as a whole",
+    "nl": "Elke widget: een instelling Schaal (%) die hem in zijn geheel kleiner of groter maakt"
+  },
   "0.31.3": {
     "en": "Appliances widget: a robot vacuum drawn as a robot (cleaning, in its dock, charging) with its battery",
     "nl": "Widget Huishoudapparaten: een robotstofzuiger getekend als robot (aan het zuigen, in het dock, laadt op) met zijn accu"
