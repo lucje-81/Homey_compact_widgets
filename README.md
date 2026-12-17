@@ -190,7 +190,8 @@ A card per robot vacuum, on Homey's standard values (on/off, battery), with extr
 
 ## Waste collection widget (v0.33)
 
-- For an address in **Belgium**: the collection calendar from Recycle! (the same data as the Recycle! app and recycleapp.be). Fill in postcode, street and house number in the widget's settings; the app fetches the calendar once or twice a day and keeps it
+- With the **Recycle België** app on the same Homey: the widget shows its calendar (the next eight collection days of the location set there, asked every hour); nothing to fill in
+- Without it, for an address in **Belgium**: the collection calendar from Recycle! (the same data as the Recycle! app and recycleapp.be). Fill in postcode, street and house number in the widget's settings; the app fetches the calendar once or twice a day and keeps it
 - The next collection: the day large (*Wednesday*, *Tomorrow*, *Today*), the kinds of waste as drawn symbols in their colours with their names, the date and how many days to go
 - Below: two weeks from today, a dot per kind of waste on each collection day; the next one outlined
 - From an hour of your choice on the day before (16:00 to start with) the widget turns amber: put it out tonight; on the day itself until noon
