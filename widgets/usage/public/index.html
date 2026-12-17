@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    html, body { overflow: hidden; }
+    body { margin: 0; color: var(--homey-text-color, #222);
+      font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .title { font-size: 14px; font-weight: 600; margin: 0 0 6px 2px; }
+    .message { font-size: 13px; opacity: .75; padding: 8px 2px; line-height: 1.4; }
+    .grid { display: grid; gap: 8px; align-items: start; --icon: 34px; --big: 21px; --name: 12px; }
+    .grid.size-S { --icon: 28px; --big: 18px; --name: 11px; }
+    .grid.size-L { --icon: 40px; --big: 25px; --name: 13px; }
+    .card { position: relative; overflow: hidden; min-width: 0; padding: 10px 11px 11px; border-radius: 16px;
+      border: 1px solid rgba(127,127,127,.14); background: linear-gradient(140deg, rgba(127,127,127,.07) 0%, rgba(127,127,127,.06) 75%); }
+    .card.na { opacity: .5; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .name { font-size: var(--name); font-weight: 600; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 700;
+      background: rgba(240,160,20,.16); color: #d98a00; font-variant-numeric: tabular-nums; }
+    .now.out { background: rgba(29,185,115,.16); color: #1a9e62; }
+    .now svg { width: 12px; height: 12px; fill: currentColor; }
+    /* one row per utility: an icon, its name and meter reading, today's use large; the hours of today below */
+    .row { --a: #f0a014; margin-top: 10px; }
+    .row.k-gas { --a: #f0643c; }
+    .row.k-water { --a: #2f8fdd; }
+    .line { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .icon { flex: none; width: var(--icon); height: var(--icon); border-radius: 50%; display: grid; place-items: center;
+      background: color-mix(in srgb, var(--a) 18%, transparent); color: var(--a); }
+    .icon svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .what { flex: 1 1 auto; min-width: 0; }
+    .what b { display: block; font-size: 13px; font-weight: 700; }
+    .what span { display: block; font-size: 11px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .today { flex: none; text-align: right; font-size: var(--big); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .today small { font-size: .55em; font-weight: 600; opacity: .65; margin-left: 2px; }
+    .today i { display: block; font-style: normal; font-size: 10px; font-weight: 600; opacity: .55; letter-spacing: .02em; }
+    .row.off .today, .row.off .what span { opacity: .4; }
+    .hours { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 6px; }
+    .hours i { flex: 1 1 0; min-height: 2px; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--a) 70%, transparent); }
+    .hours i.empty { background: rgba(127,127,127,.15); }
+    .hours i.now { background: var(--a); }
+    .hours i.later { background: rgba(127,127,127,.08); }
+    .scale { display: flex; justify-content: space-between; font-size: 9px; opacity: .45; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    var state = { devices: [], settings: {}, ready: false, lastHeight: 0, history: {} };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function dev(id) { return state.devices.find(function (d) { return d.id === id; }); }
+    function cap(d, id) { return d && d.caps && d.caps.find(function (c) { return c.id === id; }); }
+    function num(d, id) { var c = cap(d, id); return c && typeof c.value === 'number' && isFinite(c.value) ? c.value : null; }
+    function first(d, ids) { for (var i = 0; i < ids.length; i++) if (cap(d, ids[i])) return ids[i]; return null; }
+    function fmt(n, dec) { return Number(n).toLocaleString(document.documentElement.lang || undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+
+    // Each utility: its meter (the total), its "today" value when the meter app has one, and how to show an amount
+    var KINDS = [
+      { id: 'power', label: 'usage_power', total: ['meter_power.imported', 'meter_power.consumed', 'meter_power'],
+        today: ['meter_power.imported_today', 'meter_power.today', 'meter_power.daily', 'meter_power.consumed_today'],
+        back: ['meter_power.exported_today'], unit: 'kWh', show: function (v) { return [fmt(v, v < 10 ? 2 : 1), 'kWh']; },
+        icon: 'M13 2L5 13h6l-1 9 8-11h-6z' },
+      { id: 'gas', label: 'usage_gas', total: ['meter_gas', 'meter_gas.consumed'], today: ['meter_gas.today', 'meter_gas.daily'],
+        unit: 'm³', show: function (v) { return [fmt(v, v < 10 ? 2 : 1), 'm³']; },
+        icon: 'M12 2.5c.5 3.2 4.8 5.3 4.8 10.2a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.6 2.3-4.9.3 1.6 1 2.6 2 3 .1-3.2-.1-5.6.5-8.3z' },
+      // water: Homey counts m³; a day's use is litres
+      { id: 'water', label: 'usage_water', total: ['meter_water', 'meter_water.consumed'], today: ['meter_water.today', 'meter_water.daily'],
+        unit: 'm³', show: function (v) { return v < 10 ? [fmt(Math.round(v * 1000), 0), 'L'] : [fmt(v, 1), 'm³']; },
+        icon: 'M12 3s-6 6.5-6 10.5a6 6 0 0 0 12 0C18 9.5 12 3 12 3z' },
+    ];
+    function kindsOf(d) { return KINDS.filter(function (k) { return first(d, k.total) || first(d, k.today); }); }
+
+    // Today's use per hour, from the meter's values in Insights (it only rises): the rise within each hour
+    function hourly(points) {
+      if (!points || points.length < 2) return null;
+      var start = new Date(); start.setHours(0, 0, 0, 0);
+      var per = []; for (var h = 0; h < 24; h++) per.push(null);
+      var at = function (t) { return Math.floor((t - start.getTime()) / 3600000); };
+      var prev = points[0];
+      for (var i = 1; i < points.length; i++) {
+        var p = points[i], h1 = at(p[0]);
+        if (h1 < 0 || h1 > 23) { prev = p; continue; }
+        var rise = p[1] - prev[1];
+        if (rise >= 0 && rise < 1e6) per[h1] = (per[h1] || 0) + rise;   // a reset (a new meter) is no use
+        prev = p;
+      }
+      return per;
+    }
+    function todayFromHistory(points) {
+      if (!points || points.length < 2) return null;
+      var rise = points[points.length - 1][1] - points[0][1];
+      return rise >= 0 ? rise : null;
+    }
+
+    function rowHtml(d, k) {
+      var totalId = first(d, k.total), todayId = first(d, k.today);
+      var total = totalId ? num(d, totalId) : null;
+      var points = state.history[d.id + '|' + (totalId || todayId)];
+      var today = todayId ? num(d, todayId) : null;
+      if (today == null && totalId) today = todayFromHistory(points);
+      var shown = today != null ? k.show(today) : null;
+      var meter = total != null ? Homey.__('usage_meter') + ' ' + fmt(total, total < 100 ? 3 : 0) + ' ' + k.unit : '';
+      var backId = k.back && first(d, k.back), back = backId ? num(d, backId) : null;
+      if (back != null && back > 0) meter += ' · ' + Homey.__('usage_back') + ' ' + fmt(back, 2) + ' kWh';
+      var html = '<div class="row k-' + k.id + (shown ? '' : ' off') + '"><div class="line">'
+        + '<span class="icon"><svg viewBox="0 0 24 24"><path d="' + k.icon + '"/></svg></span>'
+        + '<span class="what"><b>' + esc(Homey.__(k.label)) + '</b><span>' + esc(meter || '\u00a0') + '</span></span>'
+        + '<span class="today">' + (shown ? esc(shown[0]) + '<small>' + esc(shown[1]) + '</small>' : '–') + '<i>' + esc(Homey.__('usage_today')) + '</i></span></div>';
+      if (state.settings.hours !== false) {
+        // 24 bars, always there (so the card keeps its height): the hours to come empty
+        var per = hourly(state.history[d.id + '|' + (totalId || '')]);
+        var nowH = new Date().getHours(), max = 0;
+        if (per) per.forEach(function (v) { if (v > max) max = v; });
+        html += '<div class="hours">';
+        for (var h = 0; h < 24; h++) {
+          var v = per ? per[h] : null;
+          var cls = h > nowH ? 'later' : v == null || !max ? 'empty' : h === nowH ? 'now' : '';
+          var height = h > nowH || v == null || !max ? 6 : Math.max(8, Math.round((v / max) * 100));
+          html += '<i class="' + cls + '" style="height:' + height + '%"></i>';
+        }
+        html += '</div><div class="scale"><span>0u</span><span>6u</span><span>12u</span><span>18u</span><span>24u</span></div>';
+      }
+      return html + '</div>';
+    }
+
+    function cardHtml(d) {
+      if (d.missing) return '<div class="card na"><div class="name">' + esc(Homey.__('missing')) + '</div></div>';
+      var kinds = kindsOf(d);
+      var power = num(d, 'measure_power');
+      var html = '<div class="card' + (d.available === false ? ' na' : '') + '"><div class="head"><span class="name">' + esc(d.name) + '</span>';
+      if (power != null && kinds.some(function (k) { return k.id === 'power'; })) {
+        html += '<span class="now' + (power < 0 ? ' out' : '') + '"><svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></svg>'
+          + esc(power < 0 ? Homey.__('usage_out') + ' ' : '') + fmt(Math.abs(power) >= 1000 ? Math.abs(power) / 1000 : Math.abs(power), Math.abs(power) >= 1000 ? 2 : 0)
+          + (Math.abs(power) >= 1000 ? ' kW' : ' W') + '</span>';
+      }
+      html += '</div>';
+      if (!kinds.length) html += '<div class="message">' + esc(Homey.__('usage_none')) + '</div>';
+      kinds.forEach(function (k) { html += rowHtml(d, k); });
+      return html + '</div>';
+    }
+
+    var MIN_WIDTH = { S: 220, M: 260, L: 310 };
+    function columns(n) {
+      var s = state.settings;
+      if (s.columns && s.columns !== 'auto') return Math.min(Number(s.columns), Math.max(1, n));
+      var width = document.getElementById('root').clientWidth || window.innerWidth;
+      return Math.max(1, Math.min(Math.floor((width + 6) / ((MIN_WIDTH[s.size] || MIN_WIDTH.M) + 6)), n, 3));
+    }
+
+    function render() {
+      var root = document.getElementById('root');
+      if (!state.devices.length) {
+        root.innerHTML = '<div class="message">' + esc(Homey.__('usage_choose')) + '</div>';
+        return finish();
+      }
+      var cols = columns(state.devices.length);
+      var html = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
+      html += '<div class="grid size-' + (state.settings.size || 'M') + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
+      state.devices.forEach(function (d) { html += cardHtml(d); });
+      root.innerHTML = html + '</div>';
+      finish();
+    }
+
+    // The page's full height: down to the bottom of its content, with whatever padding or margin Homey's widget page
+    // gives html and body (not in body.scrollHeight alone), so no scroll bar appears
+    function pageHeight() {
+      var root = document.getElementById('root');
+      var px = function (el, prop) { return parseFloat(getComputedStyle(el)[prop]) || 0; };
+      var bottom = root.getBoundingClientRect().bottom + (window.scrollY || 0);
+      var extra = px(document.body, 'paddingBottom') + px(document.body, 'borderBottomWidth') + px(document.body, 'marginBottom')
+        + px(document.documentElement, 'paddingBottom') + px(document.documentElement, 'borderBottomWidth');
+      return Math.ceil(Math.max(bottom + extra, document.body.scrollHeight));
+    }
+    // When the dashboard makes this widget taller than its content (columns that end together), the extra room goes
+    // between the cards, not under the last one. Measured without it, so the height reported stays the content's own.
+    function spread(grid, natural) {
+      if (!grid) return;
+      var rows = getComputedStyle(grid).gridTemplateRows.split(' ').filter(Boolean).length;
+      var free = window.innerHeight - natural;
+      if (rows > 1 && free > 2) grid.style.rowGap = ((parseFloat(getComputedStyle(grid).rowGap) || 8) + free / (rows - 1)).toFixed(1) + 'px';
+    }
+    function finish() {
+      var grid = document.querySelector('#root > .grid');
+      if (grid) grid.style.rowGap = '';
+      var height = pageHeight();
+      if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
+      else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
+      spread(grid, height);
+    }
+    addEventListener('resize', function () { if (state.ready) finish(); });
+    // A font that loads late, or text that wraps differently, changes the height after a redraw: report it again
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (state.ready) finish(); }); ro.observe(document.getElementById('root')); ro.observe(document.body); }
+
+    function onValues(batch) {
+      var dirty = false;
+      Object.keys(batch).forEach(function (k) {
+        var i = k.indexOf('|');
+        var d = dev(k.slice(0, i));
+        var c = d && cap(d, k.slice(i + 1));
+        if (!c) return;
+        c.value = batch[k];
+        dirty = true;
+        // the meter rose: add it to today's hours at once
+        var pts = state.history[k];
+        if (pts && typeof c.value === 'number') pts.push([Date.now(), c.value]);
+      });
+      if (dirty) render();
+    }
+
+    // The meters' values of today from Insights, for the hours (and today's use where the app has no "today" value)
+    function loadHistory() {
+      state.devices.forEach(function (d) {
+        if (d.missing) return;
+        kindsOf(d).forEach(function (k) {
+          var id = first(d, k.total);
+          if (!id) return;
+          Homey.api('GET', '/history?device=' + encodeURIComponent(d.id) + '&capability=' + encodeURIComponent(id))
+            .then(function (pts) { if (Array.isArray(pts)) { state.history[d.id + '|' + id] = pts; render(); } })
+            .catch(function () { /* no hours */ });
+        });
+      });
+    }
+
+    function load() {
+      var ids = Homey.getDeviceIds ? Homey.getDeviceIds() : [];
+      if (!ids || !ids.length) { state.devices = []; return render(); }
+      return Homey.api('GET', '/state?ids=' + encodeURIComponent(ids.join(',')))
+        .then(function (data) {
+          state.devices = (data && data.devices) || [];
+          if (data && data.language) document.documentElement.lang = data.language;
+          render();
+          loadHistory();
+        })
+        .catch(function (err) {
+          document.getElementById('root').innerHTML = '<div class="message">' + esc(err && err.message ? err.message : err) + '</div>';
+          finish();
+        });
+    }
+
+    function onHomeyReady(Homey) {
+      window.Homey = Homey;
+      state.settings = Homey.getSettings() || {};
+      var root = document.getElementById('root');
+      Homey.on('values', onValues);
+      var lastWidth = root.clientWidth;
+      window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
+      setInterval(loadHistory, 5 * 60 * 1000);
+      // past midnight: a new day
+      setInterval(render, 60 * 1000);
+      load();
+    }
+  </script>
+</body>
+</html>

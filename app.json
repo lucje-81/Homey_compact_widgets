@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "compact.widgets",
-  "version": "0.30.1",
+  "version": "0.31.0",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -1351,6 +1351,38 @@
       ],
       "id": "music"
     },
+    "schedule": {
+      "name": {
+        "en": "Heating schedule",
+        "nl": "Verwarmingsschema"
+      },
+      "devices": {
+        "type": "global",
+        "singular": false
+      },
+      "settings": [
+        {
+          "id": "title",
+          "type": "text",
+          "value": "",
+          "title": {
+            "en": "Title (optional)",
+            "nl": "Titel (optioneel)"
+          }
+        }
+      ],
+      "api": {
+        "getState": {
+          "method": "GET",
+          "path": "/state"
+        },
+        "setSchedule": {
+          "method": "POST",
+          "path": "/set"
+        }
+      },
+      "id": "schedule"
+    },
     "spacer": {
       "name": {
         "en": "Space",
@@ -1663,6 +1695,115 @@
       ],
       "id": "tv"
     },
+    "usage": {
+      "name": {
+        "en": "Usage: electricity, gas, water",
+        "nl": "Verbruik: stroom, gas, water"
+      },
+      "devices": {
+        "type": "global",
+        "singular": false
+      },
+      "settings": [
+        {
+          "id": "title",
+          "type": "text",
+          "value": "",
+          "title": {
+            "en": "Title (optional)",
+            "nl": "Titel (optioneel)"
+          }
+        },
+        {
+          "id": "columns",
+          "type": "dropdown",
+          "value": "1",
+          "title": {
+            "en": "Cards per row",
+            "nl": "Kaarten per rij"
+          },
+          "values": [
+            {
+              "id": "auto",
+              "title": {
+                "en": "Automatic",
+                "nl": "Automatisch"
+              }
+            },
+            {
+              "id": "1",
+              "title": {
+                "en": "1"
+              }
+            },
+            {
+              "id": "2",
+              "title": {
+                "en": "2"
+              }
+            },
+            {
+              "id": "3",
+              "title": {
+                "en": "3"
+              }
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "type": "dropdown",
+          "value": "M",
+          "title": {
+            "en": "Size",
+            "nl": "Grootte"
+          },
+          "values": [
+            {
+              "id": "S",
+              "title": {
+                "en": "Small",
+                "nl": "Klein"
+              }
+            },
+            {
+              "id": "M",
+              "title": {
+                "en": "Medium",
+                "nl": "Normaal"
+              }
+            },
+            {
+              "id": "L",
+              "title": {
+                "en": "Large",
+                "nl": "Groot"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hours",
+          "type": "checkbox",
+          "value": true,
+          "title": {
+            "en": "Show use per hour today",
+            "nl": "Verbruik per uur van vandaag tonen"
+          }
+        }
+      ],
+      "api": {
+        "getState": {
+          "method": "GET",
+          "path": "/state"
+        },
+        "getHistory": {
+          "method": "GET",
+          "path": "/history"
+        }
+      },
+      "id": "usage"
+    },
     "vacuum": {
       "name": {
         "en": "Robot vacuum",
@@ -1730,38 +1871,6 @@
         }
       ],
       "id": "vacuum"
-    },
-    "schedule": {
-      "name": {
-        "en": "Heating schedule",
-        "nl": "Verwarmingsschema"
-      },
-      "devices": {
-        "type": "global",
-        "singular": false
-      },
-      "settings": [
-        {
-          "id": "title",
-          "type": "text",
-          "value": "",
-          "title": {
-            "en": "Title (optional)",
-            "nl": "Titel (optioneel)"
-          }
-        }
-      ],
-      "api": {
-        "getState": {
-          "method": "GET",
-          "path": "/state"
-        },
-        "setSchedule": {
-          "method": "POST",
-          "path": "/set"
-        }
-      },
-      "id": "schedule"
     }
   }
 }
