@@ -660,6 +660,54 @@ class CompactWidgetsApp extends Homey.App {
   }
 
   /**
+   * Use per day of a meter (a total that only rises, such as meter_water), for the days before today: from Insights'
+   * hourly values of the last two weeks, the last value of each day (local time) minus that of the day before.
+   * Returns [{ date: 'YYYY-MM-DD', v }] oldest first, v null where Insights has nothing for that day.
+   */
+  async getDailyUse(deviceId, capabilityId, days) {
+    const n = Math.max(1, Math.min(13, Number(days) || 7));
+    const cacheKey = `${deviceId}|${capabilityId}|daily`;
+    this.dailyCache = this.dailyCache || {};
+    const cached = this.dailyCache[cacheKey];
+    if (cached && Date.now() - cached.time < LOGS_TTL && cached.n === n) return cached.data;
+    let data = null;
+    try {
+      if (!this.logsCache || Date.now() - this.logsCache.time > LOGS_TTL) {
+        this.logsCache = { time: Date.now(), logs: Object.values(await this.api.insights.getLogs()) };
+      }
+      const fullId = `homey:device:${deviceId}:${capabilityId}`;
+      const log = this.logsCache.logs.find((l) => l.id === fullId
+        || (l.ownerUri === `homey:device:${deviceId}` && l.ownerId === capabilityId));
+      if (log) {
+        const entries = await this.api.insights.getLogEntries({ id: log.id, resolution: 'last14Days' })
+          .catch(() => this.api.insights.getLogEntries({ uri: log.ownerUri || log.uri, id: log.ownerId || capabilityId, resolution: 'last14Days' }));
+        const tz = this.homey.clock.getTimezone();
+        const dayOf = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+        // the last value of each day
+        const last = {};
+        for (const e of (entries && entries.values) || []) {
+          if (e && e.v !== null && e.v !== undefined) last[dayOf(e.t)] = Number(e.v);
+        }
+        const today = dayOf(Date.now());
+        const out = [];
+        for (let i = n; i >= 1; i--) {
+          const d = dayOf(Date.now() - i * 86400000 + 3600000 * 2); // safe across a clock change
+          const prev = dayOf(Date.now() - (i + 1) * 86400000 + 3600000 * 2);
+          const v = last[d] != null && last[prev] != null ? Math.max(0, last[d] - last[prev]) : null;
+          out.push({ date: d, v: v == null ? null : Math.round(v * 100000) / 100000 });
+        }
+        // and where yesterday ended, so the page can work out today from the meter itself
+        const y = dayOf(Date.now() - 86400000 + 3600000 * 2);
+        data = { days: out, today, endOfYesterday: last[y] ?? null };
+      }
+    } catch (err) {
+      this.error(`Daily ${cacheKey}: ${err.message}`);
+    }
+    this.dailyCache[cacheKey] = { time: Date.now(), data, n };
+    return data;
+  }
+
+  /**
    * Settings from another Homey (Flow Mover app): gauge panels, icons and chosen values,
    * with the device ids already converted. Only these keys are accepted.
    */

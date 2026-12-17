@@ -344,5 +344,16 @@
   "waste_in_days": "over {n} dagen",
   "waste_next": "Volgende ophaling",
   "waste_put_out": "Vanavond buitenzetten",
-  "waste_today_out": "Vandaag ophaling"
+  "waste_today_out": "Vandaag ophaling",
+  "water": "Water",
+  "water_choose": "Kies een watermeter bij de instellingen van de widget.",
+  "water_no_meter": "Dit toestel heeft geen watermeter.",
+  "water_running": "loopt nu",
+  "water_l_today": "L vandaag",
+  "water_meter": "Meterstand",
+  "water_yesterday": "Gisteren",
+  "water_days": "Water · 7 dagen",
+  "water_avg": "gem. {v}/dag",
+  "water_in_days": "in {n} dagen",
+  "water_today_short": "vand."
 }

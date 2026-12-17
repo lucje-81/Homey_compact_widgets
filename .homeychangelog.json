@@ -1,4 +1,8 @@
 {
+  "0.34.0": {
+    "en": "New widget Water: today's use in litres, the meter reading and yesterday; tap for the last 7 days with the litres above each bar.",
+    "nl": "Nieuwe widget Water: het verbruik van vandaag in liter, de meterstand en gisteren; tik voor de laatste 7 dagen met de liters boven elk staafje."
+  },
   "0.33.0": {
     "en": "New widget Waste collection (Belgium, Recycle!): the next collection large with its kinds of waste, two weeks below, amber the evening before.",
     "nl": "Nieuwe widget Afvalophaling (België, Recycle!): de volgende ophaling groot met de afvalsoorten, twee weken eronder, oranje de avond ervoor."
