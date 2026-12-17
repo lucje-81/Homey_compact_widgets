@@ -153,7 +153,7 @@ A card per speaker; built on the standard speaker capabilities, so it works for 
 
 ## Car
 
-One card per car (an electric car from the Volkswagen Group app, or any device of the class *car*): a drawn car in a ring with the battery level, the state (charging, plugged in, climate on, parked, low battery), the range, whether it is locked (orange when not), the battery bar with the charge limit, and four tiles that are always there (charging power, ready in, mileage, outside temperature), plus when the car sent its data. The round button asks the car app for new data; that is the only thing the widget can do with a car — never unlock, open or start it.
+One card per car (an electric car from the Volkswagen Group app, or any device of the class *car*): a drawn car in a ring with the battery level, the state (charging, plugged in, climate on, parked, low battery), the range, whether it is locked (orange when not), the battery bar with the charge limit, and four tiles that are always there (charging power, ready in, mileage, outside temperature), plus when the car sent its data. The tiles can be left out in the widget settings (*Show the tiles*), for a small card on a home dashboard. The round button asks the car app for new data; that is the only thing the widget can do with a car — never unlock, open or start it.
 
 ## Usage widget
 

@@ -62,6 +62,15 @@
           }
         }
       ]
+    },
+    {
+      "id": "tiles",
+      "type": "checkbox",
+      "value": true,
+      "title": {
+        "en": "Show the tiles (charging power, ready in, mileage, outside)",
+        "nl": "Tegels tonen (laadvermogen, klaar over, kilometerstand, buiten)"
+      }
     }
   ]
 }
