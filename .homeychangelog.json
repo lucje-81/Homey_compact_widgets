@@ -1,4 +1,8 @@
 {
+  "0.32.1": {
+    "en": "Widgets with one row of cards fill the room a dashboard gives them (columns that end together); with Scale the room is spread right",
+    "nl": "Widgets met één rij kaarten vullen de ruimte die een dashboard hen geeft (kolommen die samen eindigen); met Schaal wordt de ruimte juist verdeeld"
+  },
   "0.32.0": {
     "en": "Every widget: a Scale (%) setting that makes it smaller or larger as a whole",
     "nl": "Elke widget: een instelling Schaal (%) die hem in zijn geheel kleiner of groter maakt"
