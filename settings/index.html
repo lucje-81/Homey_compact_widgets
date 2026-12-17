@@ -160,6 +160,11 @@
       if (signed && !(g.min < 0)) { g.max = Math.max(Math.abs(g.max), Math.abs(g.min)) || 5000; g.min = -g.max; }
       g.scheme = c.id.indexOf('measure_battery') === 0 ? 'ryg' : 'gyr';
       g.fromZero = g.min < 0 && g.max > 0;
+      // a water meter counts m³: shown in litres, 0 to 500 L to start with
+      delete g.scale;
+      if (c.id.indexOf('meter_water') === 0 && /m³|m3/.test(units)) {
+        g.scale = 1000; g.unit = 'L'; g.min = 0; g.max = 500; g.decimals = 0; g.fromZero = false;
+      }
       g.deviceName = d.name;
     }
 

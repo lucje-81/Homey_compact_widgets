@@ -320,5 +320,14 @@
     "toAll": "Kopieer naar alle dagen",
     "week": "Week",
     "dhw": "warm water"
-  }
+  },
+  "usage_choose": "Kies een meter in de instellingen van de widget (bv. Energie thuis).",
+  "usage_power": "Stroom",
+  "usage_gas": "Gas",
+  "usage_water": "Water",
+  "usage_today": "vandaag",
+  "usage_meter": "Meterstand",
+  "usage_back": "terug",
+  "usage_out": "terug",
+  "usage_none": "Dit toestel heeft geen meter voor stroom, gas of water."
 }

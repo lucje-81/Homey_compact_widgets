@@ -650,7 +650,7 @@ class CompactWidgetsApp extends Homey.App {
         const values = (entries && entries.values) || [];
         data = values
           .filter((e) => e && e.v !== null && e.v !== undefined)
-          .map((e) => [new Date(e.t).getTime(), Math.round(Number(e.v) * 100) / 100]);
+          .map((e) => [new Date(e.t).getTime(), Math.round(Number(e.v) * 10000) / 10000]);
       }
     } catch (err) {
       this.error(`History ${cacheKey}: ${err.message}`);

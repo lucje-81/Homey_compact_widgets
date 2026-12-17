@@ -265,6 +265,8 @@
   /** One panel item (gauge, bar, switch or choice list) including its title; an adjustable one with its controls. */
   function item(g, value, locale, id) {
     var style = ['hbar', 'vbar', 'switch', 'select'].indexOf(g.style) >= 0 ? g.style : 'gauge';
+    // a value shown in another unit than the device gives it (a water meter's m³ as litres: scale 1000)
+    if (g.scale && !g.adjustable && typeof value === 'number') value = value * g.scale;
     var inner;
     if (style === 'hbar') inner = hbar(g, value, locale);
     else if (style === 'switch' || style === 'select') inner = row(g, value, locale);

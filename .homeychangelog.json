@@ -1,4 +1,8 @@
 {
+  "0.31.0": {
+    "en": "New Usage widget: electricity, gas and water of today with the meter reading and use per hour. Gauges: a water meter in litres",
+    "nl": "Nieuwe widget Verbruik: stroom, gas en water van vandaag met de meterstand en het verbruik per uur. Meters: een watermeter in liter"
+  },
   "0.30.1": {
     "en": "Heating schedule, hot water: sets both the normal and the reduced hot water setpoint, so the boiler's own hot water program no longer matters",
     "nl": "Verwarmingsschema, warm water: zet zowel het normale als het verlaagde warmwatersetpunt, zodat het eigen warmwaterprogramma van de ketel niet meer uitmaakt"

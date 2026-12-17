@@ -155,6 +155,13 @@ A card per speaker; built on the standard speaker capabilities, so it works for 
 
 One card per car (an electric car from the Volkswagen Group app, or any device of the class *car*): a drawn car in a ring with the battery level, the state (charging, plugged in, climate on, parked, low battery), the range, whether it is locked (orange when not), the battery bar with the charge limit, and four tiles that are always there (charging power, ready in, mileage, outside temperature), plus when the car sent its data. The round button asks the car app for new data; that is the only thing the widget can do with a car — never unlock, open or start it.
 
+## Usage widget
+
+- One card per meter (a P1 / energy meter such as *Energie thuis*): a row each for **electricity, gas and water** that the meter has
+- Each row: today's use large (water in litres), the meter reading, for electricity what went back to the grid today, and 24 bars with the use per hour of today (from Homey Insights; the hours to come stay empty, so the card keeps its height)
+- The current power at the top, green with "returned" while power goes back to the grid
+- In the Gauges widget a water meter (`meter_water…`, m³) is shown in litres, 0–500 L to start with
+
 ## Robot vacuum widget (v0.23)
 
 A card per robot vacuum, on Homey's standard values (on/off, battery), with extras for the Xiaomi app (Viomi).
