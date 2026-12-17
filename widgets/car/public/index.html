@@ -289,11 +289,19 @@
       if (!grid) return;
       var rows = getComputedStyle(grid).gridTemplateRows.split(' ').filter(Boolean).length;
       var free = window.innerHeight - natural;
+      // free is in the page's pixels; the widget's own are smaller or larger by its Scale
+      var zoom = parseFloat(document.getElementById('root').style.zoom) || 1;
+      free = free / zoom;
       if (rows > 1 && free > 2) grid.style.rowGap = ((parseFloat(getComputedStyle(grid).rowGap) || 8) + free / (rows - 1)).toFixed(1) + 'px';
+      // one row of cards: they grow down to the bottom (the dashboard lines up its columns with this widget's bottom)
+      else if (rows === 1 && free > 2) {
+        grid.style.alignItems = 'stretch';
+        grid.style.minHeight = (grid.getBoundingClientRect().height / zoom + free).toFixed(1) + 'px';
+      }
     }
     function finish() {
       var grid = document.querySelector('#root > .grid');
-      if (grid) grid.style.rowGap = '';
+      if (grid) { grid.style.rowGap = ''; grid.style.minHeight = ''; grid.style.alignItems = ''; }
       var height = pageHeight();
       if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
       else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
