@@ -21,6 +21,7 @@ Every widget (but Spacer) has a **Scale (%)** setting (50–200, 100 normal): th
 | **Music** | Speakers (Sonos): album cover, controls, volume, Sonos favourites and playlists |
 | **Robot vacuum** | The robot driving its lanes or in its dock, battery, start / back to the dock, mode, suction, water, wear |
 | **Car** | Battery and range in a ring around a drawn car, charging or climate, locked, charge limit, charging power, ready in, mileage, outside, refresh |
+| **Water** | Today's use large in litres, the meter reading and yesterday; tap for the last 7 days with the litres above each bar |
 | **Waste collection** | Belgium (Recycle!): the next collection with its kinds of waste, two weeks with a dot per kind, amber the evening before |
 | **Heating schedule** | Per radiator thermostat (or a boiler's hot water setpoint) a comfort and a normal temperature and per weekday up to three comfort periods, with a week overview |
 | **Space** | Empty room, a line or a heading, to line up columns |
@@ -179,6 +180,13 @@ A card per robot vacuum, on Homey's standard values (on/off, battery), with extr
 - Suction (quiet, standard, medium, turbo) and water (low, medium, high) shown as levels; not settable, as the Xiaomi
   app passes these on wrongly to the robot
 - What is left of the main brush, side brush and filter, from the device settings (only these three are read out)
+
+## Water widget (v0.34)
+
+- Choose a meter with a water reading (`meter_water`, such as a P1 meter like *Energie thuis*)
+- Today's use large in litres (the meter's own "today" value, else the reading minus where yesterday ended), the meter reading and yesterday's use; *running* when the meter rose in the last ten minutes
+- Tap: the six days before today and today as bars with the litres above each, the total and the average of the whole days; tap again to go back. Both sides have the same height
+- The days come from Homey Insights (the last value of each day minus that of the day before): days before the meter was added stay empty
 
 ## Waste collection widget (v0.33)
 

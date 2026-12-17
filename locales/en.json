@@ -344,5 +344,16 @@
   "waste_in_days": "in {n} days",
   "waste_next": "Next collection",
   "waste_put_out": "Put out tonight",
-  "waste_today_out": "Collection today"
+  "waste_today_out": "Collection today",
+  "water": "Water",
+  "water_choose": "Choose a water meter in the widget settings.",
+  "water_no_meter": "This device has no water meter.",
+  "water_running": "running",
+  "water_l_today": "L today",
+  "water_meter": "Meter reading",
+  "water_yesterday": "Yesterday",
+  "water_days": "Water · 7 days",
+  "water_avg": "avg. {v}/day",
+  "water_in_days": "in {n} days",
+  "water_today_short": "today"
 }
