@@ -1,4 +1,8 @@
 {
+  "0.34.2": {
+    "en": "Waste collection: finds the Recycle België card however this Homey names it, tries again after three minutes, and shows what that app answered.",
+    "nl": "Afvalophaling: vindt de kaart van Recycle België hoe deze Homey ze ook noemt, probeert na drie minuten opnieuw en toont wat die app antwoordde."
+  },
   "0.34.1": {
     "en": "Waste collection: uses the Recycle België app on the same Homey when it is installed (no address needed); a symbol for small hazardous waste; the error says what went wrong.",
     "nl": "Afvalophaling: gebruikt de app Recycle België op dezelfde Homey als die geïnstalleerd is (geen adres nodig); een symbool voor klein gevaarlijk afval; de foutmelding zegt wat er misging."
