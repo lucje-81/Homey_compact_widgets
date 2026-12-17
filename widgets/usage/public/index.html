@@ -25,6 +25,7 @@
     .row { --a: #f0a014; margin-top: 10px; }
     .row.k-gas { --a: #f0643c; }
     .row.k-water { --a: #2f8fdd; }
+    .row.k-solar { --a: #1db973; }
     .line { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .icon { flex: none; width: var(--icon); height: var(--icon); border-radius: 50%; display: grid; place-items: center;
       background: color-mix(in srgb, var(--a) 18%, transparent); color: var(--a); }
@@ -69,7 +70,17 @@
         unit: 'm³', show: function (v) { return v < 10 ? [fmt(Math.round(v * 1000), 0), 'L'] : [fmt(v, 1), 'm³']; },
         icon: 'M12 3s-6 6.5-6 10.5a6 6 0 0 0 12 0C18 9.5 12 3 12 3z' },
     ];
-    function kindsOf(d) { return KINDS.filter(function (k) { return first(d, k.total) || first(d, k.today); }); }
+    // solar panels (an inverter: its own device): today's yield, in the meter's card
+    var SOLAR = { id: 'solar', label: 'usage_solar', total: ['meter_power.pv_total', 'meter_power.pv1TotalEnergy', 'meter_power'],
+      today: ['meter_power.daily', 'meter_power.today', 'meter_power.pv_today', 'meter_power.pv1TodayEnergy', 'meter_power.day'],
+      unit: 'kWh', show: function (v) { return [fmt(v, v < 10 ? 2 : 1), 'kWh']; }, todayLabel: 'usage_yield',
+      now: ['measure_power.input', 'measure_power.pv', 'measure_power'],
+      icon: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z' };
+    function isSolar(d) { return /solarpanel|inverter/.test(String(d.virtualClass || d.class || '')); }
+    function kindsOf(d) {
+      if (isSolar(d)) return first(d, SOLAR.total) || first(d, SOLAR.today) ? [SOLAR] : [];
+      return KINDS.filter(function (k) { return first(d, k.total) || first(d, k.today); });
+    }
 
     // Today's use per hour, from the meter's values in Insights (it only rises): the rise within each hour
     function hourly(points) {
@@ -101,12 +112,14 @@
       if (today == null && totalId) today = todayFromHistory(points);
       var shown = today != null ? k.show(today) : null;
       var meter = total != null ? Homey.__('usage_meter') + ' ' + fmt(total, total < 100 ? 3 : 0) + ' ' + k.unit : '';
+      var nowId = k.now && first(d, k.now), now = nowId ? num(d, nowId) : null;
+      if (now != null && now > 0) meter = Homey.__('usage_now') + ' ' + (now >= 1000 ? fmt(now / 1000, 2) + ' kW' : fmt(now, 0) + ' W') + (meter ? ' · ' + meter : '');
       var backId = k.back && first(d, k.back), back = backId ? num(d, backId) : null;
       if (back != null && back > 0) meter += ' · ' + Homey.__('usage_back') + ' ' + fmt(back, 2) + ' kWh';
       var html = '<div class="row k-' + k.id + (shown ? '' : ' off') + '"><div class="line">'
         + '<span class="icon"><svg viewBox="0 0 24 24"><path d="' + k.icon + '"/></svg></span>'
         + '<span class="what"><b>' + esc(Homey.__(k.label)) + '</b><span>' + esc(meter || '\u00a0') + '</span></span>'
-        + '<span class="today">' + (shown ? esc(shown[0]) + '<small>' + esc(shown[1]) + '</small>' : '–') + '<i>' + esc(Homey.__('usage_today')) + '</i></span></div>';
+        + '<span class="today">' + (shown ? esc(shown[0]) + '<small>' + esc(shown[1]) + '</small>' : '–') + '<i>' + esc(Homey.__(k.todayLabel || 'usage_today')) + '</i></span></div>';
       if (state.settings.hours !== false) {
         // 24 bars, always there (so the card keeps its height): the hours to come empty
         var per = hourly(state.history[d.id + '|' + (totalId || '')]);
@@ -124,7 +137,7 @@
       return html + '</div>';
     }
 
-    function cardHtml(d) {
+    function cardHtml(d, extra) {
       if (d.missing) return '<div class="card na"><div class="name">' + esc(Homey.__('missing')) + '</div></div>';
       var kinds = kindsOf(d);
       var power = num(d, 'measure_power');
@@ -137,6 +150,8 @@
       html += '</div>';
       if (!kinds.length) html += '<div class="message">' + esc(Homey.__('usage_none')) + '</div>';
       kinds.forEach(function (k) { html += rowHtml(d, k); });
+      // the solar panels chosen as well: their row in this card, under the meter's
+      (extra || []).forEach(function (s) { if (!s.missing) kindsOf(s).forEach(function (k) { html += rowHtml(s, k); }); });
       return html + '</div>';
     }
 
@@ -154,10 +169,13 @@
         root.innerHTML = '<div class="message">' + esc(Homey.__('usage_choose')) + '</div>';
         return finish();
       }
-      var cols = columns(state.devices.length);
+      // the solar panels go into the first meter's card; alone (no meter chosen), they get their own
+      var solar = state.devices.filter(isSolar), meters = state.devices.filter(function (d) { return !isSolar(d); });
+      var cards = meters.length ? meters.map(function (d, i) { return [d, i === 0 ? solar : []]; }) : solar.map(function (d) { return [d, []]; });
+      var cols = columns(cards.length);
       var html = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
       html += '<div class="grid size-' + (state.settings.size || 'M') + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
-      state.devices.forEach(function (d) { html += cardHtml(d); });
+      cards.forEach(function (c) { html += cardHtml(c[0], c[1]); });
       root.innerHTML = html + '</div>';
       finish();
     }

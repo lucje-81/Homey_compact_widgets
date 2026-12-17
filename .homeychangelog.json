@@ -1,4 +1,8 @@
 {
+  "0.31.1": {
+    "en": "Usage widget: solar yield of today when an inverter is chosen too",
+    "nl": "Widget Verbruik: opbrengst van de zonnepanelen van vandaag als je ook de omvormer kiest"
+  },
   "0.31.0": {
     "en": "New Usage widget: electricity, gas and water of today with the meter reading and use per hour. Gauges: a water meter in litres",
     "nl": "Nieuwe widget Verbruik: stroom, gas en water van vandaag met de meterstand en het verbruik per uur. Meters: een watermeter in liter"
