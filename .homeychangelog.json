@@ -1,4 +1,8 @@
 {
+  "0.32.2": {
+    "en": "Appliances, charger, TV, music, energy, heating, vacuum and car keep the same height in every state (the line under the big value is always there, on one line; the charger's phases stay, dimmed, when not charging). Appliances: the finish time sits next to the time left.",
+    "nl": "Huishoudtoestellen, laadpaal, tv, muziek, energie, verwarming, stofzuiger en auto blijven in elke toestand even hoog (de regel onder de grote waarde staat er altijd, op één regel; de fases van de laadpaal blijven gedimd staan als er niet geladen wordt). Huishoudtoestellen: het eindtijdstip staat naast de resterende tijd."
+  },
   "0.32.1": {
     "en": "Widgets with one row of cards fill the room a dashboard gives them (columns that end together); with Scale the room is spread right",
     "nl": "Widgets met één rij kaarten vullen de ruimte die een dashboard hen geeft (kolommen die samen eindigen); met Schaal wordt de ruimte juist verdeeld"

@@ -42,6 +42,9 @@
       .art { width: calc(var(--art) * 1.22); height: calc(var(--art) * 1.22); }
       .txt { width: 100%; }
       .eyebrow { justify-content: center; }
+      .top .line { flex-direction: column; align-items: center; gap: 0; }
+      .top .line .sub { margin-top: 2px; max-width: 100%; }
+      .top .line .sub.none { display: block; visibility: hidden; }
     }
     .art { flex: none; width: var(--art); height: var(--art); }
     .art svg { width: 100%; height: 100%; overflow: visible; display: block; }
@@ -57,11 +60,19 @@
     @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--a); opacity: 1; } 50% { box-shadow: 0 0 0 4px transparent; opacity: .55; } }
     .headline { font-size: var(--big); font-weight: 700; line-height: 1.08; letter-spacing: -.01em; margin-top: 1px;
       font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .headline.word { font-size: calc(var(--big) * .84); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    /* One height in every state: the state line and the line under the big one are always there (empty when there is
+       nothing to say) and each takes one line, the word takes the big one's height */
+    .headline.word { font-size: calc(var(--big) * .84); line-height: calc(1.08em / .84); }
+    .eyebrow.none { visibility: hidden; }
+    /* the line under the big one sits beside it: Klaar om 15:15 · Drogen next to 5 min */
+    .line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .line .headline { flex: none; max-width: 100%; }
+    .line .sub { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+    .line .sub.none { display: none; }
     .headline small { font-size: .5em; font-weight: 600; margin-left: 3px; opacity: .65; letter-spacing: 0; }
     .st-finished .headline, .st-action .headline, .st-error .headline { color: var(--a); }
     .st-off .headline { opacity: .55; }
-    .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; opacity: .75; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; opacity: .75; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .sub b { font-weight: 700; opacity: 1; }
 
     /* The drawing: ring with progress, the appliance's window, a badge for the state */
@@ -478,9 +489,9 @@
       }
       var html = '<div class="' + cls + '" data-id="' + esc(d.id) + '"><div class="top"><div class="art">' + artSvg(kind, st, progress) + '</div><div class="txt">'
         + '<div class="name">' + esc(d.name) + '</div>'
-        + (eyebrow ? '<div class="eyebrow"><i></i><span>' + esc(eyebrow) + '</span></div>' : '')
-        + '<div class="headline' + (isWord ? ' word' : '') + '">' + headline + '</div>'
-        + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '')
+        + (eyebrow ? '<div class="eyebrow"><i></i><span>' + esc(eyebrow) + '</span></div>' : '<div class="eyebrow none"><span>&nbsp;</span></div>')
+        + '<div class="line"><div class="headline' + (isWord ? ' word' : '') + '">' + headline + '</div>'
+        + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '<div class="sub none">&nbsp;</div>') + '</div>'
         + '</div></div>';
       if (isOpen(d, st)) html += detailHtml(d, kind, st, program, phase, extras, progress, remaining);
       return html + '</div>';
