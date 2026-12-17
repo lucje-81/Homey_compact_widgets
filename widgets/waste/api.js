@@ -5,7 +5,7 @@ const https = require('https');
 // Recycle! (Fost Plus): the collection calendar of a Belgian address, the same data recycleapp.be shows. There is no
 // documented API; this is the one the website uses (no key, only its name as consumer).
 const BASE = 'https://api.fostplus.be/recyclecms/public/v1';
-const HEADERS = { 'x-consumer': 'recycleapp.be', Accept: 'application/json', 'User-Agent': '' };
+const HEADERS = { 'x-consumer': 'recycleapp.be', Accept: 'application/json' };
 const FRESH = 12 * 3600 * 1000; // fetched again after half a day
 const RETRY = 3 * 60 * 1000; // after a failure, not before three minutes
 const APP_FRESH = 60 * 60 * 1000; // from the Recycle België app on this Homey: asked again every hour
@@ -47,7 +47,7 @@ async function fetchCalendar(postcode, street, number, lang) {
     const match = streets.find((s) => simple(s.name) === wanted || Object.values(s.names || {}).some((n) => simple(n) === wanted)) || streets[0];
     const from = new Date(Date.now() - 86400000), until = new Date(Date.now() + 70 * 86400000);
     const data = await request('GET', '/collections', {
-      zipcodeId: zip.id, streetId: match.id, houseNumber: number, fromDate: day(from), untilDate: day(until), size: 300,
+      zipcodeId: zip.id, streetId: match.id, houseNumber: number, fromDate: day(from), untilDate: day(until), size: 100,
     });
     const items = [];
     for (const item of data.items || []) {
@@ -66,9 +66,23 @@ async function fetchCalendar(postcode, street, number, lang) {
 // The Recycle België app (be.recycle) on this Homey, when installed: its Flow card gives the next eight collection
 // days with their kinds of waste, for the location set in that app. No address needed, nothing leaves Homey.
 async function fromRecycleApp(homey) {
-  const r = await homey.app.api.flow.runFlowCardAction({
-    id: 'homey:app:be.recycle:get_upcoming_text', args: { days: 8, format: 'plain', fractions: '' },
-  });
+  const flow = homey.app.api.flow;
+  const args = { days: 8, format: 'plain', fractions: '' };
+  // the card as Homey lists it (its id differs between Homey versions: with or without the app's uri in front)
+  let cards = null;
+  try { cards = Object.values(await flow.getFlowCardActions() || {}); } catch (e) { cards = null; }
+  let card = cards && cards.find((c) => /(^|:)get_upcoming_text$/.test(String(c.id || ''))
+    && /be\.recycle/.test(String(c.ownerUri || c.uri || c.id || '')));
+  if (cards && !card) throw Object.assign(new Error('no Recycle België card'), { code: 'noapp' });
+  if (!card) card = { id: 'homey:app:be.recycle:get_upcoming_text', uri: 'homey:app:be.recycle' };
+  const shortId = String(card.id).split(':').pop();
+  const uri = card.ownerUri || card.uri || 'homey:app:be.recycle';
+  let r;
+  const errors = [];
+  for (const how of [{ id: card.id }, { uri, id: shortId }, { uri, id: card.id }]) {
+    try { r = await flow.runFlowCardAction({ ...how, args }); break; } catch (err) { errors.push(err.message); }
+  }
+  if (!r) throw new Error(`Recycle België: ${errors[0]}`);
   const tokens = (r && (r.returnTokens || r.tokens)) || r || {};
   const days = JSON.parse(tokens.json || '[]');
   if (!Array.isArray(days)) throw new Error('Recycle België answered something else');
@@ -79,20 +93,19 @@ async function fromRecycleApp(homey) {
   return { street: '', number: '', postcode: '', items, fetchedAt: Date.now(), source: 'app' };
 }
 
-module.exports = {
-  async getCalendar({ homey, query }) {
+async function calendar({ homey, query }) {
     const app0 = homey.app;
     // first the Recycle België app, when it is there and answers
     app0.wasteFromApp = app0.wasteFromApp || null;
     const kept0 = app0.wasteFromApp;
     if (kept0 && kept0.items && Date.now() - kept0.fetchedAt < APP_FRESH) return { ...kept0, lang: homey.i18n.getLanguage() };
-    if (!kept0 || !kept0.failedAt || Date.now() - kept0.failedAt > APP_FRESH) {
+    if (!kept0 || !kept0.failedAt || Date.now() - kept0.failedAt > RETRY) {
       try {
         app0.wasteFromApp = await fromRecycleApp(homey);
         return { ...app0.wasteFromApp, lang: homey.i18n.getLanguage() };
       } catch (err) {
         app0.log('Recycle België app:', err.message);
-        app0.wasteFromApp = { ...(kept0 || {}), failedAt: Date.now() };
+        app0.wasteFromApp = { ...(kept0 || {}), failedAt: Date.now(), detail: err.code === 'noapp' ? null : err.message };
         if (kept0 && kept0.items && !String(query.postcode || '').trim()) return { ...kept0, stale: true, lang: homey.i18n.getLanguage() };
       }
     }
@@ -121,5 +134,14 @@ module.exports = {
         .finally(() => { delete app.wasteBusy[key]; });
     }
     return app.wasteBusy[key].then((r) => ({ ...r, lang }));
+}
+
+module.exports = {
+  async getCalendar({ homey, query }) {
+    const r = await calendar({ homey, query });
+    // what the Recycle België app said, when it is there but failed: shown with the error
+    const appDetail = homey.app.wasteFromApp && homey.app.wasteFromApp.detail;
+    if (r && r.error && appDetail) return { ...r, error: r.error === 'address' ? 'fetch' : r.error, detail: [appDetail, r.detail].filter(Boolean).join(' · ') };
+    return r;
   },
 };
