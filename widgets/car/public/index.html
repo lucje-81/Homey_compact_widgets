@@ -237,7 +237,8 @@
       var power = num(d, CAPS.power);
       if (power == null && charging && cap(d, 'measure_power')) power = val(d, 'measure_power') / 1000;
       var leftMin = num(d, CAPS.left), outside = num(d, CAPS.outside), km = num(d, CAPS.mileage);
-      html += '<div class="tiles">'
+      // the tiles can be left out (a small card for a home screen; the details on another dashboard)
+      if (state.settings.tiles !== false) html += '<div class="tiles">'
         + tile('bolt', charging && power != null ? fmt(power, power < 10 ? 1 : 0) : null, 'kW', Homey.__('car_power'))
         + tile('clock', charging ? minutes(leftMin) : null, '', Homey.__('car_ready_in'))
         + tile('road', km != null ? fmt(Math.round(km)) : null, 'km', Homey.__('car_mileage'))
