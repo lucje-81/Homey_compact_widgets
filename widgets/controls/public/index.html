@@ -348,6 +348,9 @@
 
     function onHomeyReady(Homey) {
       state.settings = Homey.getSettings() || {};
+      // Scale (%): the whole widget smaller or larger, its height with it (the page reports its own height as it is)
+      var scale = Number(state.settings.scale);
+      if (scale >= 30 && scale <= 300 && scale !== 100) document.getElementById('root').style.zoom = String(scale / 100);
       var root = document.getElementById('root');
       root.addEventListener('click', onClick);
       root.addEventListener('pointerdown', onPressStart);
