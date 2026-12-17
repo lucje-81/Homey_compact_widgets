@@ -329,5 +329,8 @@
   "usage_meter": "Meter",
   "usage_back": "returned",
   "usage_out": "out",
-  "usage_none": "This device has no meter for electricity, gas or water."
+  "usage_none": "This device has no meter for electricity, gas or water.",
+  "usage_solar": "Solar",
+  "usage_yield": "yield",
+  "usage_now": "now"
 }

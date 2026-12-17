@@ -329,5 +329,8 @@
   "usage_meter": "Meterstand",
   "usage_back": "terug",
   "usage_out": "terug",
-  "usage_none": "Dit toestel heeft geen meter voor stroom, gas of water."
+  "usage_none": "Dit toestel heeft geen meter voor stroom, gas of water.",
+  "usage_solar": "Zon",
+  "usage_yield": "opbrengst",
+  "usage_now": "nu"
 }
