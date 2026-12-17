@@ -355,5 +355,6 @@
   "water_days": "Water · 7 dagen",
   "water_avg": "gem. {v}/dag",
   "water_in_days": "in {n} dagen",
-  "water_today_short": "vand."
+  "water_today_short": "vand.",
+  "waste_home": "Thuis"
 }

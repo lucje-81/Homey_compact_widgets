@@ -1,4 +1,8 @@
 {
+  "0.34.1": {
+    "en": "Waste collection: uses the Recycle België app on the same Homey when it is installed (no address needed); a symbol for small hazardous waste; the error says what went wrong.",
+    "nl": "Afvalophaling: gebruikt de app Recycle België op dezelfde Homey als die geïnstalleerd is (geen adres nodig); een symbool voor klein gevaarlijk afval; de foutmelding zegt wat er misging."
+  },
   "0.34.0": {
     "en": "New widget Water: today's use in litres, the meter reading and yesterday; tap for the last 7 days with the litres above each bar.",
     "nl": "Nieuwe widget Water: het verbruik van vandaag in liter, de meterstand en gisteren; tik voor de laatste 7 dagen met de liters boven elk staafje."

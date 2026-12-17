@@ -7,7 +7,8 @@ const https = require('https');
 const BASE = 'https://api.fostplus.be/recyclecms/public/v1';
 const HEADERS = { 'x-consumer': 'recycleapp.be', Accept: 'application/json', 'User-Agent': '' };
 const FRESH = 12 * 3600 * 1000; // fetched again after half a day
-const RETRY = 15 * 60 * 1000; // after a failure, not before a quarter of an hour
+const RETRY = 3 * 60 * 1000; // after a failure, not before three minutes
+const APP_FRESH = 60 * 60 * 1000; // from the Recycle België app on this Homey: asked again every hour
 
 function request(method, path, params) {
   const query = new URLSearchParams(params).toString();
@@ -62,8 +63,39 @@ async function fetchCalendar(postcode, street, number, lang) {
   throw Object.assign(new Error(lastError || 'street'), { code: lastError || 'street' });
 }
 
+// The Recycle België app (be.recycle) on this Homey, when installed: its Flow card gives the next eight collection
+// days with their kinds of waste, for the location set in that app. No address needed, nothing leaves Homey.
+async function fromRecycleApp(homey) {
+  const r = await homey.app.api.flow.runFlowCardAction({
+    id: 'homey:app:be.recycle:get_upcoming_text', args: { days: 8, format: 'plain', fractions: '' },
+  });
+  const tokens = (r && (r.returnTokens || r.tokens)) || r || {};
+  const days = JSON.parse(tokens.json || '[]');
+  if (!Array.isArray(days)) throw new Error('Recycle België answered something else');
+  const items = [];
+  for (const d of days) {
+    for (const f of d.fractions || []) items.push({ date: String(d.date).slice(0, 10), name: f.name, color: f.color || null, key: simple(f.name) });
+  }
+  return { street: '', number: '', postcode: '', items, fetchedAt: Date.now(), source: 'app' };
+}
+
 module.exports = {
   async getCalendar({ homey, query }) {
+    const app0 = homey.app;
+    // first the Recycle België app, when it is there and answers
+    app0.wasteFromApp = app0.wasteFromApp || null;
+    const kept0 = app0.wasteFromApp;
+    if (kept0 && kept0.items && Date.now() - kept0.fetchedAt < APP_FRESH) return { ...kept0, lang: homey.i18n.getLanguage() };
+    if (!kept0 || !kept0.failedAt || Date.now() - kept0.failedAt > APP_FRESH) {
+      try {
+        app0.wasteFromApp = await fromRecycleApp(homey);
+        return { ...app0.wasteFromApp, lang: homey.i18n.getLanguage() };
+      } catch (err) {
+        app0.log('Recycle België app:', err.message);
+        app0.wasteFromApp = { ...(kept0 || {}), failedAt: Date.now() };
+        if (kept0 && kept0.items && !String(query.postcode || '').trim()) return { ...kept0, stale: true, lang: homey.i18n.getLanguage() };
+      }
+    }
     const postcode = String(query.postcode || '').trim();
     const street = String(query.street || '').trim();
     const number = String(query.number || '').trim();
@@ -74,7 +106,7 @@ module.exports = {
     app.wasteMemo = app.wasteMemo || {};
     const kept = app.wasteMemo[key] || homey.settings.get(key) || null;
     if (kept && kept.items && Date.now() - kept.fetchedAt < FRESH) return { ...kept, lang };
-    if (kept && kept.failedAt && Date.now() - kept.failedAt < RETRY) return kept.items ? { ...kept, lang, stale: true } : { error: kept.error, lang };
+    if (kept && kept.failedAt && Date.now() - kept.failedAt < RETRY) return kept.items ? { ...kept, lang, stale: true } : { error: kept.error, detail: kept.detail, lang };
     // one fetch at a time per address, however many widgets ask
     app.wasteBusy = app.wasteBusy || {};
     if (!app.wasteBusy[key]) {
@@ -82,9 +114,9 @@ module.exports = {
         .then((fresh) => { app.wasteMemo[key] = fresh; homey.settings.set(key, fresh); return fresh; })
         .catch((err) => {
           app.log('Recycle!:', err.message);
-          const failed = { ...(kept || {}), failedAt: Date.now(), error: err.code || 'fetch' };
+          const failed = { ...(kept || {}), failedAt: Date.now(), error: err.code || 'fetch', detail: err.message };
           app.wasteMemo[key] = failed;
-          return kept && kept.items ? { ...kept, stale: true } : { error: failed.error };
+          return kept && kept.items ? { ...kept, stale: true } : { error: failed.error, detail: failed.detail };
         })
         .finally(() => { delete app.wasteBusy[key]; });
     }

@@ -77,6 +77,7 @@
       branch: '<path d="M5 20L19 6M11 14l-5-2M14 11l1-6M16 9l4 1"/>',
       textile: '<path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>',
       bulky: '<path d="M4 11V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/><path d="M3 11h18v6H3zM5 17v2M19 17v2"/>',
+      hazard: '<path d="M12 4L3 19h18z"/><path d="M12 10v4M12 16.5v.5"/>',
       tree: '<path d="M12 3l-5 7h3l-4 6h12l-4-6h3z"/><path d="M12 16v5"/>',
     };
     var KINDS = [
@@ -88,6 +89,7 @@
       { k: 'textile', re: /textiel|textile|kleding/, c: '#9b5cc8' },
       { k: 'bulky', re: /grof|encombrant/, c: '#b0703a' },
       { k: 'tree', re: /kerst|sapin/, c: '#2e8b57' },
+      { k: 'hazard', re: /kga|gevaarlijk|dangereu|chemisch/, c: '#d7371e' },
       { k: 'rest', re: /.*/, c: '#7d8796' },
     ];
     function kindOf(item) {
@@ -101,6 +103,7 @@
     function header(right) {
       var s = state.settings, d = state.data;
       var place = s.place || (d && d.street ? d.street + ' ' + d.number : '');
+      if (!place && d && d.source === 'app') place = Homey.__('waste_home');
       return '<div class="head"><span class="place"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>'
         + esc(place) + '</span></span><span class="what">' + esc(right) + '</span></div>';
     }
@@ -112,7 +115,7 @@
       if (state.error === 'address') msg = Homey.__('waste_address');
       else if (state.error === 'postcode') msg = Homey.__('waste_postcode').replace('{p}', state.settings.postcode || '');
       else if (state.error === 'street') msg = Homey.__('waste_street');
-      else if (state.error) msg = Homey.__('waste_fetch');
+      else if (state.error) msg = Homey.__('waste_fetch') + (state.detail ? ' (' + state.detail + ')' : '');
       else if (!state.data) msg = Homey.__('waste_loading');
       var now = new Date(), today = ymd(now);
       // a message takes the place of the next collection, with the two weeks empty below: the same height
@@ -193,7 +196,7 @@
       return Homey.api('GET', '/calendar?' + q)
         .then(function (data) {
           if (data && data.lang) document.documentElement.lang = data.lang;
-          if (data && data.error) { if (!state.data || data.error === 'address') { state.data = null; state.error = data.error; } }
+          if (data && data.error) { if (!state.data || data.error === 'address') { state.data = null; state.error = data.error; state.detail = data.detail || ''; } }
           else if (data && Array.isArray(data.items)) { state.data = data; state.error = null; }
           render();
         })

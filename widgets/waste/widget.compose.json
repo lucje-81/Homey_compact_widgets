@@ -40,8 +40,8 @@
         "nl": "Huisnummer"
       },
       "hint": {
-        "en": "Your address in Belgium, as in the Recycle! app. The calendar comes from Recycle! once or twice a day.",
-        "nl": "Je adres in België, zoals in de Recycle!-app. De kalender komt een of twee keer per dag van Recycle!."
+        "en": "Only needed without the Recycle België app on this Homey: with it, the widget shows what that app knows. Otherwise your address in Belgium, as in the Recycle! app.",
+        "nl": "Alleen nodig zonder de app Recycle België op deze Homey: met die app toont de widget wat zij weet. Anders je adres in België, zoals in de Recycle!-app."
       }
     },
     {
