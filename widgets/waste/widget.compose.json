@@ -1,0 +1,99 @@
+{
+  "name": {
+    "en": "Waste collection",
+    "nl": "Afvalophaling"
+  },
+  "settings": [
+    {
+      "id": "title",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Title (optional)",
+        "nl": "Titel (optioneel)"
+      }
+    },
+    {
+      "id": "postcode",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Postcode",
+        "nl": "Postcode"
+      }
+    },
+    {
+      "id": "street",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Street",
+        "nl": "Straat"
+      }
+    },
+    {
+      "id": "number",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "House number",
+        "nl": "Huisnummer"
+      },
+      "hint": {
+        "en": "Your address in Belgium, as in the Recycle! app. The calendar comes from Recycle! once or twice a day.",
+        "nl": "Je adres in België, zoals in de Recycle!-app. De kalender komt een of twee keer per dag van Recycle!."
+      }
+    },
+    {
+      "id": "place",
+      "type": "text",
+      "value": "",
+      "title": {
+        "en": "Name shown at the top (optional)",
+        "nl": "Naam bovenaan (optioneel)"
+      },
+      "hint": {
+        "en": "For example Home. Empty: the street.",
+        "nl": "Bijvoorbeeld Thuis. Leeg: de straat."
+      }
+    },
+    {
+      "id": "remindFrom",
+      "type": "number",
+      "value": 16,
+      "min": 0,
+      "max": 23,
+      "step": 1,
+      "title": {
+        "en": "Put out reminder from (hour)",
+        "nl": "Buitenzet-melding vanaf (uur)"
+      },
+      "hint": {
+        "en": "From this hour on the day before a collection, the widget turns amber: time to put it out.",
+        "nl": "Vanaf dit uur, de dag voor een ophaling, kleurt de widget oranje: tijd om buiten te zetten."
+      }
+    },
+    {
+      "id": "scale",
+      "type": "number",
+      "value": 100,
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "title": {
+        "en": "Scale (%)",
+        "nl": "Schaal (%)"
+      },
+      "hint": {
+        "en": "Makes the whole widget smaller or larger: text, drawings and spacing together, and so its height. 100 is normal.",
+        "nl": "Maakt de hele widget kleiner of groter: tekst, tekeningen en marges samen, en dus ook zijn hoogte. 100 is normaal."
+      }
+    }
+  ],
+  "api": {
+    "getCalendar": {
+      "method": "GET",
+      "path": "/calendar"
+    }
+  }
+}

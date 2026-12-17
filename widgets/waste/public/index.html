@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    html, body { overflow: hidden; }
+    body { margin: 0; color: var(--homey-text-color, #222);
+      font-family: var(--homey-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .title { font-size: 14px; font-weight: 600; margin: 0 0 6px 2px; }
+    .grid { display: grid; }
+    /* One card, one height whatever comes: the next collection (the day large, the kinds of waste with their names
+       beside them) and two weeks below with a dot per kind */
+    .card { --a: #7d8796; position: relative; overflow: hidden; min-width: 0; padding: 11px 12px 12px; border-radius: 16px;
+      border: 1px solid rgba(127,127,127,.14); background: linear-gradient(140deg, rgba(127,127,127,.07) 0%, rgba(127,127,127,.06) 75%);
+      container-type: inline-size; transition: background .4s; }
+    .card.alert { --a: #e0952a; background: linear-gradient(140deg, rgba(224,149,42,.2) 0%, rgba(224,149,42,.08) 75%); border-color: rgba(224,149,42,.35); }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; min-width: 0; }
+    .head .place { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-weight: 600; opacity: .7; }
+    .head .place span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .head svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .head .what { flex: none; opacity: .6; white-space: nowrap; }
+    .alert .head .what { opacity: 1; color: var(--a); font-weight: 700; }
+    .day { font-size: 24px; font-weight: 700; line-height: 1.15; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .alert .day { color: var(--a); }
+    .next { display: flex; align-items: center; gap: 10px; height: 52px; margin: 7px 0 11px; min-width: 0; }
+    .icons { flex: none; display: flex; gap: 4px; }
+    .ic { --c: #7d8796; flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+      background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); }
+    .ic svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .many .ic { width: 34px; height: 34px; border-radius: 10px; }
+    .names { min-width: 0; }
+    .names b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .many .names b { font-size: 13px; }
+    .names span { display: block; font-size: 12.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    /* narrow: the names under the icons, centred; the same height in every state */
+    @container (max-width: 250px) {
+      .next { flex-direction: column; justify-content: flex-start; height: 102px; gap: 6px; text-align: center; }
+      .names { width: 100%; }
+      .many .ic { width: 30px; height: 30px; }
+      .head .what { display: none; }
+    }
+    .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+    .cell { text-align: center; padding: 4px 0 5px; border-radius: 8px; background: rgba(127,127,127,.1); min-width: 0; }
+    .cell b { display: block; font-size: 10px; font-weight: 600; opacity: .55; text-transform: lowercase; }
+    .cell span { display: block; font-size: 13px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+    .cell .dots { display: flex; justify-content: center; gap: 2px; height: 7px; margin-top: 2px; }
+    .cell .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+    .cell.today { background: rgba(127,127,127,.2); }
+    .cell.is-next { box-shadow: inset 0 0 0 1.5px var(--c); }
+    .cell.past { opacity: .4; }
+    .message { font-size: 13px; opacity: .75; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+    .stale { opacity: .5; }
+    @container (max-width: 250px) { .cell .dots { gap: 1px; height: 5px; } .cell .dots i { width: 5px; height: 5px; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    var state = { settings: {}, ready: false, lastHeight: 0, data: null, error: null };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
+    function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    function lang() { return document.documentElement.lang || 'nl'; }
+    function weekday(d, form) { try { return d.toLocaleDateString(lang(), { weekday: form }); } catch (e) { return ''; } }
+    function cap1(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+    // Each kind of waste: a drawn symbol and a colour (Recycle!'s own colour when it gives one), found by its name
+    var ICONS = {
+      pmd: '<path d="M10 3h4M10.5 3v3.2L8.4 9.3a3 3 0 0 0-.4 1.5V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-8.2a3 3 0 0 0-.4-1.5L13.5 6.2V3"/><path d="M8 13h8"/>',
+      paper: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>',
+      organic: '<path d="M6 18c0-7 5-12 13-13-1 8-6 13-13 13z"/><path d="M6 18c3-4 6-6 9-8"/>',
+      rest: '<path d="M5 7h14M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/>',
+      glass: '<path d="M9 3h6M9.5 3v3.5c-2 .8-3 2.6-3 4.5V19a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-8c0-1.9-1-3.7-3-4.5V3"/>',
+      branch: '<path d="M5 20L19 6M11 14l-5-2M14 11l1-6M16 9l4 1"/>',
+      textile: '<path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>',
+      bulky: '<path d="M4 11V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/><path d="M3 11h18v6H3zM5 17v2M19 17v2"/>',
+      tree: '<path d="M12 3l-5 7h3l-4 6h12l-4-6h3z"/><path d="M12 16v5"/>',
+    };
+    var KINDS = [
+      { k: 'pmd', re: /pmd|plastic|blik/, c: '#2f7fd0' },
+      { k: 'paper', re: /papier|karton|carton/, c: '#d9a20e' },
+      { k: 'organic', re: /gft|groente|tuin|keuken|organi|bio|vgf/, c: '#5f9e24' },
+      { k: 'glass', re: /glas|verre/, c: '#16a3a3' },
+      { k: 'branch', re: /snoei|tak|groenafval|haag/, c: '#6d8b3a' },
+      { k: 'textile', re: /textiel|textile|kleding/, c: '#9b5cc8' },
+      { k: 'bulky', re: /grof|encombrant/, c: '#b0703a' },
+      { k: 'tree', re: /kerst|sapin/, c: '#2e8b57' },
+      { k: 'rest', re: /.*/, c: '#7d8796' },
+    ];
+    function kindOf(item) {
+      var key = item.key || '';
+      for (var i = 0; i < KINDS.length; i++) if (KINDS[i].re.test(key)) {
+        var c = /^#[0-9a-f]{3,8}$/i.test(item.color || '') ? item.color : (/^[0-9a-f]{6}$/i.test(item.color || '') ? '#' + item.color : KINDS[i].c);
+        return { icon: ICONS[KINDS[i].k], color: c };
+      }
+    }
+
+    function header(right) {
+      var s = state.settings, d = state.data;
+      var place = s.place || (d && d.street ? d.street + ' ' + d.number : '');
+      return '<div class="head"><span class="place"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>'
+        + esc(place) + '</span></span><span class="what">' + esc(right) + '</span></div>';
+    }
+
+    function render() {
+      var root = document.getElementById('root');
+      var title = state.settings.title ? '<div class="title">' + esc(state.settings.title) + '</div>' : '';
+      var msg = null;
+      if (state.error === 'address') msg = Homey.__('waste_address');
+      else if (state.error === 'postcode') msg = Homey.__('waste_postcode').replace('{p}', state.settings.postcode || '');
+      else if (state.error === 'street') msg = Homey.__('waste_street');
+      else if (state.error) msg = Homey.__('waste_fetch');
+      else if (!state.data) msg = Homey.__('waste_loading');
+      var now = new Date(), today = ymd(now);
+      // a message takes the place of the next collection, with the two weeks empty below: the same height
+      var empty = function (text) {
+        var cal = '';
+        for (var i = 0; i < 14; i++) { var d = addDays(parse(today), i); cal += '<div class="cell' + (i === 0 ? ' today' : '') + '"><b>' + esc(weekday(d, 'short').replace('.', '').slice(0, 2)) + '</b><span>' + d.getDate() + '</span><span class="dots"></span></div>'; }
+        root.innerHTML = title + '<div class="grid"><div class="card">' + header('') + '<div class="day">&nbsp;</div><div class="next"><div class="message">' + esc(text) + '</div></div><div class="cal">' + cal + '</div></div></div>';
+        finish();
+      };
+      if (msg) return empty(msg);
+      // by day; a collection today counts as the next one until noon
+      var byDay = {};
+      state.data.items.forEach(function (it) { (byDay[it.date] = byDay[it.date] || []).push(it); });
+      var nextDate = Object.keys(byDay).sort().find(function (d) { return d > today || (d === today && now.getHours() < 12); });
+      var html = title + '<div class="grid"><div class="card';
+      if (!nextDate) return empty(Homey.__('waste_none'));
+      var next = parse(nextDate), diff = Math.round((next - parse(today)) / 86400000);
+      var remindFrom = Number(state.settings.remindFrom);
+      if (!(remindFrom >= 0 && remindFrom <= 23)) remindFrom = 16;
+      var alert = diff === 0 || (diff === 1 && now.getHours() >= remindFrom);
+      var dayWord = diff === 0 ? Homey.__('waste_today') : diff === 1 ? Homey.__('waste_tomorrow') : cap1(weekday(next, 'long'));
+      var dateText = pad(next.getDate()) + '/' + pad(next.getMonth() + 1) + (diff >= 2 ? ' · ' + Homey.__('waste_in_days').replace('{n}', diff) : '');
+      var right = diff === 0 ? Homey.__('waste_today_out') : alert ? Homey.__('waste_put_out') : Homey.__('waste_next');
+      var items = byDay[nextDate];
+      var many = items.length >= 3;
+      html += (alert ? ' alert' : '') + (state.data.stale ? ' stale' : '') + '">' + header(right)
+        + '<div class="day">' + esc(dayWord) + '</div>'
+        + '<div class="next' + (many ? ' many' : '') + '"><div class="icons">' + items.map(function (it) {
+          var k = kindOf(it);
+          return '<span class="ic" style="--c:' + esc(k.color) + '" title="' + esc(it.name) + '"><svg viewBox="0 0 24 24">' + k.icon + '</svg></span>';
+        }).join('') + '</div><div class="names"><b>' + esc(items.map(function (it) { return it.name; }).join(', ')) + '</b><span>' + esc(dateText) + '</span></div></div>';
+      // two weeks from today
+      html += '<div class="cal">';
+      for (var i = 0; i < 14; i++) {
+        var d = addDays(parse(today), i), key = ymd(d), list = byDay[key] || [];
+        var first = list.length ? kindOf(list[0]).color : '';
+        html += '<div class="cell' + (i === 0 ? ' today' : '') + (key === nextDate ? ' is-next' : '') + (i === 0 && key !== nextDate && list.length ? ' past' : '') + '"'
+          + (first ? ' style="--c:' + esc(first) + '"' : '') + '><b>' + esc(weekday(d, 'short').replace('.', '').slice(0, 2)) + '</b><span>' + d.getDate() + '</span><span class="dots">'
+          + list.slice(0, 4).map(function (it) { return '<i style="--c:' + esc(kindOf(it).color) + '" title="' + esc(it.name) + '"></i>'; }).join('') + '</span></div>';
+      }
+      html += '</div></div></div>';
+      root.innerHTML = html;
+      finish();
+    }
+
+    // The page's full height: down to the bottom of its content, with whatever padding or margin Homey's widget page
+    // gives html and body (not in body.scrollHeight alone), so no scroll bar appears
+    function pageHeight() {
+      var root = document.getElementById('root');
+      var px = function (el, prop) { return parseFloat(getComputedStyle(el)[prop]) || 0; };
+      var bottom = root.getBoundingClientRect().bottom + (window.scrollY || 0);
+      var extra = px(document.body, 'paddingBottom') + px(document.body, 'borderBottomWidth') + px(document.body, 'marginBottom')
+        + px(document.documentElement, 'paddingBottom') + px(document.documentElement, 'borderBottomWidth');
+      return Math.ceil(Math.max(bottom + extra, document.body.scrollHeight));
+    }
+    // When the dashboard makes this widget taller than its content (columns that end together), the card grows down
+    // to the bottom. Measured without it, so the height reported stays the content's own.
+    function spread(grid, natural) {
+      if (!grid) return;
+      var zoom = parseFloat(document.getElementById('root').style.zoom) || 1;
+      var free = (window.innerHeight - natural) / zoom;
+      if (free > 2) { grid.style.alignItems = 'stretch'; grid.style.minHeight = (grid.getBoundingClientRect().height / zoom + free).toFixed(1) + 'px'; }
+    }
+    function finish() {
+      var grid = document.querySelector('#root > .grid');
+      if (grid) { grid.style.minHeight = ''; grid.style.alignItems = ''; }
+      var height = pageHeight();
+      if (!state.ready) { state.ready = true; state.lastHeight = height; Homey.ready({ height: height }); }
+      else if (Math.abs(height - state.lastHeight) > 1) { state.lastHeight = height; Homey.setHeight(height); }
+      spread(grid, height);
+    }
+    addEventListener('resize', function () { if (state.ready) finish(); });
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (state.ready) finish(); }); ro.observe(document.getElementById('root')); ro.observe(document.body); }
+
+    function load() {
+      var s = state.settings;
+      var q = 'postcode=' + encodeURIComponent(s.postcode || '') + '&street=' + encodeURIComponent(s.street || '') + '&number=' + encodeURIComponent(s.number || '');
+      return Homey.api('GET', '/calendar?' + q)
+        .then(function (data) {
+          if (data && data.lang) document.documentElement.lang = data.lang;
+          if (data && data.error) { if (!state.data || data.error === 'address') { state.data = null; state.error = data.error; } }
+          else if (data && Array.isArray(data.items)) { state.data = data; state.error = null; }
+          render();
+        })
+        .catch(function () { if (!state.data) state.error = 'fetch'; render(); });
+    }
+
+    function onHomeyReady(Homey) {
+      window.Homey = Homey;
+      state.settings = Homey.getSettings() || {};
+      var scale = Number(state.settings.scale);
+      if (scale >= 30 && scale <= 300 && scale !== 100) document.getElementById('root').style.zoom = String(scale / 100);
+      var root = document.getElementById('root');
+      var lastWidth = root.clientWidth;
+      window.addEventListener('resize', function () { if (root.clientWidth !== lastWidth) { lastWidth = root.clientWidth; render(); } });
+      render();
+      load();
+      // the server keeps the calendar half a day; asking now and then picks up a new one
+      setInterval(load, 30 * 60 * 1000);
+      // a new hour (the reminder) or a new day
+      setInterval(render, 60 * 1000);
+    }
+  </script>
+</body>
+</html>
