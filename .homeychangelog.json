@@ -1,4 +1,8 @@
 {
+  "0.35.0": {
+    "en": "New Flow card: show a message on the web dashboard (Docker), on one screen or all, as info, warning or alarm, with or without sound.",
+    "nl": "Nieuwe Flow-kaart: toon een melding op het webdashboard (Docker), op één scherm of alle, als info, waarschuwing of alarm, met of zonder geluid."
+  },
   "0.34.2": {
     "en": "Waste collection: finds the Recycle België card however this Homey names it, tries again after three minutes, and shows what that app answered.",
     "nl": "Afvalophaling: vindt de kaart van Recycle België hoe deze Homey ze ook noemt, probeert na drie minuten opnieuw en toont wat die app antwoordde."

@@ -356,5 +356,8 @@
   "water_avg": "avg. {v}/day",
   "water_in_days": "in {n} days",
   "water_today_short": "today",
-  "waste_home": "Home"
+  "waste_home": "Home",
+  "message_all_screens": "All screens",
+  "message_no_dashboard": "No dashboard",
+  "message_empty": "No text for the message"
 }

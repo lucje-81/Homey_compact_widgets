@@ -25,6 +25,11 @@ module.exports = {
     return homey.app.gatesPublic();
   },
 
+  // The web dashboard in Docker tells which screens and dashboards it knows, for the message card's choices
+  async putWebDashboard({ homey, body }) {
+    return homey.app.setWebDashboard(body);
+  },
+
   async getInfo({ homey }) {
     return { language: homey.app.getLanguage() };
   },

@@ -181,6 +181,11 @@ A card per robot vacuum, on Homey's standard values (on/off, battery), with extr
   app passes these on wrongly to the robot
 - What is left of the main brush, side brush and filter, from the device settings (only these three are read out)
 
+## Flow card: message on the web dashboard (v0.35)
+
+- *Show a message on the web dashboard*: for the web dashboard in Docker (Homey_external_dash). Text (tags allowed), screen (the names given in that dashboard's Settings → This screen, or all screens), kind (info, warning, alarm), seconds (0: until tapped), sound on or off, and optionally a dashboard to open with it
+- The web dashboard tells this app which screens and dashboards it knows, and shows the message as a pop-up
+
 ## Water widget (v0.34)
 
 - Choose a meter with a water reading (`meter_water`, such as a P1 meter like *Energie thuis*)

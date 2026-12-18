@@ -356,5 +356,8 @@
   "water_avg": "gem. {v}/dag",
   "water_in_days": "in {n} dagen",
   "water_today_short": "vand.",
-  "waste_home": "Thuis"
+  "waste_home": "Thuis",
+  "message_all_screens": "Alle schermen",
+  "message_no_dashboard": "Geen dashboard",
+  "message_empty": "Geen tekst voor de melding"
 }
