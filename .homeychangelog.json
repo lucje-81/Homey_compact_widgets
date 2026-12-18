@@ -1,4 +1,8 @@
 {
+  "0.35.1": {
+    "en": "Message card: the dashboards come straight from Homey, and a typed name can be used too.",
+    "nl": "Meldingskaart: de dashboards komen rechtstreeks van Homey, en een getypte naam kan ook."
+  },
   "0.35.0": {
     "en": "New Flow card: show a message on the web dashboard (Docker), on one screen or all, as info, warning or alarm, with or without sound.",
     "nl": "Nieuwe Flow-kaart: toon een melding op het webdashboard (Docker), op één scherm of alle, als info, waarschuwing of alarm, met of zonder geluid."
