@@ -675,9 +675,21 @@ class CompactWidgetsApp extends Homey.App {
     card.registerArgumentAutocompleteListener('screen', async (query) => pick(
       known().screens.map((s) => ({ name: s.name, id: s.id })), query, { name: this.homey.__('message_all_screens') || 'All screens', id: 'all' },
     ));
-    card.registerArgumentAutocompleteListener('dashboard', async (query) => pick(
-      known().dashboards.map((d) => ({ name: d.name, id: d.id })), query, { name: this.homey.__('message_no_dashboard') || 'No dashboard', id: '' },
-    ));
+    // the dashboards straight from Homey (what the web dashboard reported, should that fail), and what is typed
+    card.registerArgumentAutocompleteListener('dashboard', async (query) => {
+      let list = [];
+      try {
+        list = Object.values(await this.api.dashboards.getDashboards() || {}).map((d) => ({ name: d.name, id: d.id }));
+      } catch (err) {
+        this.error('Dashboards:', err.message);
+      }
+      if (!list.length) list = known().dashboards.map((d) => ({ name: d.name, id: d.id }));
+      list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      const found = pick(list, query, { name: this.homey.__('message_no_dashboard') || 'No dashboard', id: '' });
+      const typed = String(query || '').trim();
+      if (typed && !found.some((d) => d.name.toLowerCase() === typed.toLowerCase())) found.push({ name: typed, id: typed });
+      return found;
+    });
     card.registerRunListener(async (args) => {
       const text = String(args.text || '').trim();
       if (!text) throw new Error(this.homey.__('message_empty') || 'No message');
