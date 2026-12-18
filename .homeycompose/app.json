@@ -1,6 +1,6 @@
 {
   "id": "compact.widgets",
-  "version": "0.34.2",
+  "version": "0.35.0",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -68,6 +68,10 @@
     "getGates": {
       "method": "GET",
       "path": "/gates"
+    },
+    "putWebDashboard": {
+      "method": "PUT",
+      "path": "/web-dashboard"
     }
   }
 }

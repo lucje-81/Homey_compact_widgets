@@ -107,6 +107,7 @@ class CompactWidgetsApp extends Homey.App {
     this.variableValues = {}; // variable id -> value
 
     this.api = await HomeyAPI.createAppAPI({ homey: this.homey });
+    this.setupDashboardMessage();
     // Homey's location as its settings hold it (Settings → Location), asked of its API: a Self-Hosted Server does not
     // always give it to apps directly. Asked again every few hours, in case it is set later.
     this.apiLocation = null;
@@ -657,6 +658,50 @@ class CompactWidgetsApp extends Homey.App {
     }
     this.historyCache[cacheKey] = { time: Date.now(), data };
     return data;
+  }
+
+  /**
+   * Flow card "Show a message on the web dashboard": the web dashboard in Docker (Homey_external_dash) listens to this
+   * app's realtime events and shows the message as a pop-up on the chosen screen. The screens and dashboards to choose
+   * from are the ones that web dashboard reported (setWebDashboard).
+   */
+  setupDashboardMessage() {
+    const card = this.homey.flow.getActionCard('dashboard_message');
+    const known = () => this.homey.settings.get('webDashboard') || { screens: [], dashboards: [] };
+    const pick = (list, query, all) => {
+      const q = String(query || '').toLowerCase();
+      return [...(all ? [all] : []), ...list].filter((item) => !q || item.name.toLowerCase().includes(q));
+    };
+    card.registerArgumentAutocompleteListener('screen', async (query) => pick(
+      known().screens.map((s) => ({ name: s.name, id: s.id })), query, { name: this.homey.__('message_all_screens') || 'All screens', id: 'all' },
+    ));
+    card.registerArgumentAutocompleteListener('dashboard', async (query) => pick(
+      known().dashboards.map((d) => ({ name: d.name, id: d.id })), query, { name: this.homey.__('message_no_dashboard') || 'No dashboard', id: '' },
+    ));
+    card.registerRunListener(async (args) => {
+      const text = String(args.text || '').trim();
+      if (!text) throw new Error(this.homey.__('message_empty') || 'No message');
+      const seconds = Number(args.seconds);
+      const message = {
+        text: text.slice(0, 500),
+        screen: (args.screen && args.screen.id) || 'all',
+        kind: ['info', 'warning', 'alarm'].includes(args.kind) ? args.kind : 'info',
+        seconds: Number.isFinite(seconds) ? Math.max(0, Math.min(3600, Math.round(seconds))) : 10,
+        sound: args.sound !== 'off',
+        dashboard: (args.dashboard && args.dashboard.id) || '',
+      };
+      this.homey.api.realtime('dashboard-message', message);
+      return true;
+    });
+  }
+
+  setWebDashboard(body) {
+    const clean = (list) => (Array.isArray(list) ? list : [])
+      .filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string')
+      .slice(0, 200).map((item) => ({ id: item.id.slice(0, 80), name: item.name.slice(0, 80) }));
+    const value = { screens: clean(body && body.screens), dashboards: clean(body && body.dashboards), at: Date.now() };
+    this.homey.settings.set('webDashboard', value);
+    return { ok: true, screens: value.screens.length, dashboards: value.dashboards.length };
   }
 
   /**
