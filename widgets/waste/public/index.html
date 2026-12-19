@@ -48,6 +48,11 @@
     .cell .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
     .cell.today { background: rgba(127,127,127,.2); }
     .cell.is-next { box-shadow: inset 0 0 0 1.5px var(--c); }
+    /* a day with collections can be tapped: it is shown above; tap it (or above) again to go back */
+    .cell.has-items { cursor: pointer; }
+    .cell.is-picked { background: color-mix(in srgb, var(--c) 30%, rgba(127,127,127,.12)); box-shadow: inset 0 0 0 2px var(--c); }
+    .picked .hero { cursor: pointer; }
+    .picked .head .what { opacity: .8; }
     .cell.past { opacity: .4; }
     .message { font-size: 13px; opacity: .75; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
     .stale { opacity: .5; }
@@ -132,27 +137,32 @@
       var nextDate = Object.keys(byDay).sort().find(function (d) { return d > today || (d === today && now.getHours() < 12); });
       var html = title + '<div class="grid"><div class="card';
       if (!nextDate) return empty(Homey.__('waste_none'));
-      var next = parse(nextDate), diff = Math.round((next - parse(today)) / 86400000);
+      // a day tapped in the two weeks takes the place of the next collection, until tapped again (or 15 s)
+      var picked = state.picked && byDay[state.picked] && state.picked !== nextDate ? state.picked : null;
+      var shown = picked || nextDate;
+      var next = parse(shown), diff = Math.round((next - parse(today)) / 86400000);
       var remindFrom = Number(state.settings.remindFrom);
       if (!(remindFrom >= 0 && remindFrom <= 23)) remindFrom = 16;
-      var alert = diff === 0 || (diff === 1 && now.getHours() >= remindFrom);
+      var alert = !picked && (diff === 0 || (diff === 1 && now.getHours() >= remindFrom));
       var dayWord = diff === 0 ? Homey.__('waste_today') : diff === 1 ? Homey.__('waste_tomorrow') : cap1(weekday(next, 'long'));
       var dateText = pad(next.getDate()) + '/' + pad(next.getMonth() + 1) + (diff >= 2 ? ' · ' + Homey.__('waste_in_days').replace('{n}', diff) : '');
-      var right = diff === 0 ? Homey.__('waste_today_out') : alert ? Homey.__('waste_put_out') : Homey.__('waste_next');
-      var items = byDay[nextDate];
+      var right = picked ? Homey.__('waste_back') : diff === 0 ? Homey.__('waste_today_out') : alert ? Homey.__('waste_put_out') : Homey.__('waste_next');
+      var items = byDay[shown];
       var many = items.length >= 3;
-      html += (alert ? ' alert' : '') + (state.data.stale ? ' stale' : '') + '">' + header(right)
-        + '<div class="day">' + esc(dayWord) + '</div>'
+      html += (alert ? ' alert' : '') + (picked ? ' picked' : '') + (state.data.stale ? ' stale' : '') + '">' + header(right)
+        + '<div class="hero"' + (picked ? ' data-back' : '') + '><div class="day">' + esc(dayWord) + '</div>'
         + '<div class="next' + (many ? ' many' : '') + '"><div class="icons">' + items.map(function (it) {
           var k = kindOf(it);
           return '<span class="ic" style="--c:' + esc(k.color) + '" title="' + esc(it.name) + '"><svg viewBox="0 0 24 24">' + k.icon + '</svg></span>';
-        }).join('') + '</div><div class="names"><b>' + esc(items.map(function (it) { return it.name; }).join(', ')) + '</b><span>' + esc(dateText) + '</span></div></div>';
+        }).join('') + '</div><div class="names"><b>' + esc(items.map(function (it) { return it.name; }).join(', ')) + '</b><span>' + esc(dateText) + '</span></div></div></div>';
       // two weeks from today
       html += '<div class="cal">';
       for (var i = 0; i < 14; i++) {
         var d = addDays(parse(today), i), key = ymd(d), list = byDay[key] || [];
         var first = list.length ? kindOf(list[0]).color : '';
-        html += '<div class="cell' + (i === 0 ? ' today' : '') + (key === nextDate ? ' is-next' : '') + (i === 0 && key !== nextDate && list.length ? ' past' : '') + '"'
+        html += '<div class="cell' + (i === 0 ? ' today' : '') + (key === nextDate ? ' is-next' : '') + (key === picked ? ' is-picked' : '')
+          + (i === 0 && key !== nextDate && list.length ? ' past' : '') + (list.length ? ' has-items' : '') + '"'
+          + (list.length ? ' data-day="' + key + '" role="button" tabindex="0"' : '')
           + (first ? ' style="--c:' + esc(first) + '"' : '') + '><b>' + esc(weekday(d, 'short').replace('.', '').slice(0, 2)) + '</b><span>' + d.getDate() + '</span><span class="dots">'
           + list.slice(0, 4).map(function (it) { return '<i style="--c:' + esc(kindOf(it).color) + '" title="' + esc(it.name) + '"></i>'; }).join('') + '</span></div>';
       }
@@ -202,6 +212,24 @@
         })
         .catch(function () { if (!state.data) state.error = 'fetch'; render(); });
     }
+
+    // tapping a day with collections shows it above; the same day, or the part above, goes back to the next one
+    var pickTimer = null;
+    function pick(day) {
+      clearTimeout(pickTimer);
+      state.picked = day && day !== state.picked ? day : null;
+      if (state.picked) pickTimer = setTimeout(function () { state.picked = null; render(); }, 15000);
+      render();
+    }
+    document.addEventListener('click', function (e) {
+      var cell = e.target.closest('[data-day]');
+      if (cell) return pick(cell.getAttribute('data-day'));
+      if (e.target.closest('[data-back]')) pick(null);
+    });
+    document.addEventListener('keydown', function (e) {
+      var cell = e.target.closest && e.target.closest('[data-day]');
+      if (cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(cell.getAttribute('data-day')); }
+    });
 
     function onHomeyReady(Homey) {
       window.Homey = Homey;
