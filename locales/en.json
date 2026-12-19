@@ -359,5 +359,6 @@
   "waste_home": "Home",
   "message_all_screens": "All screens",
   "message_no_dashboard": "No dashboard",
-  "message_empty": "No text for the message"
+  "message_empty": "No text for the message",
+  "waste_back": "Tap to go back"
 }

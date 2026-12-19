@@ -1,4 +1,8 @@
 {
+  "0.35.2": {
+    "en": "Waste collection: tap a day with collections in the two weeks to see it above (tap again to go back).",
+    "nl": "Afvalophaling: tik op een dag met ophalingen in de twee weken om die bovenaan te zien (tik nog eens om terug te gaan)."
+  },
   "0.35.1": {
     "en": "Message card: the dashboards come straight from Homey, and a typed name can be used too.",
     "nl": "Meldingskaart: de dashboards komen rechtstreeks van Homey, en een getypte naam kan ook."
