@@ -364,5 +364,6 @@
   "water_weekdays": "Average per weekday",
   "water_weeks": "{n} weeks",
   "water_weeks_one": "1 week",
-  "water_per_day_avg": "average per day"
+  "water_per_day_avg": "average per day",
+  "water_history": "History"
 }
