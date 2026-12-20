@@ -364,5 +364,6 @@
   "water_weekdays": "Gemiddeld per weekdag",
   "water_weeks": "{n} weken",
   "water_weeks_one": "1 week",
-  "water_per_day_avg": "gemiddeld per dag"
+  "water_per_day_avg": "gemiddeld per dag",
+  "water_history": "Historiek"
 }

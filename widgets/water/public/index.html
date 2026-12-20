@@ -11,7 +11,7 @@
     .grid { display: grid; }
     /* One card, two sides of the same height: today (tap) the last days */
     .card { --a: #2f8fdd; position: relative; overflow: hidden; min-width: 0; height: 212px; box-sizing: border-box; padding: 12px 13px;
-      border-radius: 16px; border: 1px solid rgba(127,127,127,.14); cursor: pointer; display: flex; flex-direction: column;
+      border-radius: 16px; border: 1px solid rgba(127,127,127,.14); cursor: pointer; display: flex; flex-direction: column; container-type: inline-size;
       background: linear-gradient(140deg, rgba(47,143,221,.12) 0%, rgba(127,127,127,.06) 75%); }
     .card.na { opacity: .5; }
     .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -30,6 +30,13 @@
     .big { display: flex; align-items: baseline; gap: 6px; margin-top: 14px; font-variant-numeric: tabular-nums; }
     .big b { font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
     .big span { font-size: 14px; opacity: .65; }
+    /* the way to the last days and the weekdays (the whole card does the same) */
+    .big .history { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 2px; padding: 5px 8px 5px 11px; border-radius: 12px;
+      font-size: 12.5px; font-weight: 700; opacity: 1; color: var(--a); background: color-mix(in srgb, var(--a) 16%, transparent); white-space: nowrap; }
+    .big span { white-space: nowrap; }
+    /* a narrow card: the button on a line of its own */
+    @container (max-width: 270px) { .big { flex-wrap: wrap; row-gap: 8px; } .big .history { margin-left: 0; } }
+    .big .history svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
     .rows { margin-top: auto; padding-top: 9px; border-top: 1px solid rgba(127,127,127,.2); font-size: 12.5px; }
     .rows div { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; }
     .rows div:first-child { margin-top: 0; }
@@ -98,7 +105,8 @@
         var y = days.length ? days[days.length - 1].v : null;
         html += '<div class="head"><span class="drop"><svg viewBox="0 0 24 24">' + ICON.drop + '</svg></span><span class="who"><b>' + esc(Homey.__('water')) + '</b><span>' + esc(d.name) + '</span></span>'
           + '<span class="chip' + (running() ? '' : ' off') + '"><i></i>' + esc(Homey.__('water_running')) + '</span></div>'
-          + '<div class="big"><b>' + (today == null ? '–' : fmt(Math.round(today), 0)) + '</b><span>' + esc(Homey.__('water_l_today')) + '</span></div>'
+          + '<div class="big"><b>' + (today == null ? '–' : fmt(Math.round(today), 0)) + '</b><span>' + esc(Homey.__('water_l_today')) + '</span>'
+          + '<span class="history">' + esc(Homey.__('water_history')) + '<svg viewBox="0 0 24 24">' + ICON.next + '</svg></span></div>'
           + '<div class="rows"><div><span>' + esc(Homey.__('water_meter')) + '</span><b>' + esc(fmt(m.value, 3)) + ' ' + esc(m.units || 'm³') + '</b></div>'
           + '<div><span>' + esc(Homey.__('water_yesterday')) + '</span><b>' + esc(y == null ? '–' : L(litres(m, y))) + '<svg viewBox="0 0 24 24">' + ICON.next + '</svg></b></div></div>';
       } else if (state.side === 'weekdays') {
