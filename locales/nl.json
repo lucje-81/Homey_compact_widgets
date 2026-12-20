@@ -360,5 +360,9 @@
   "message_all_screens": "Alle schermen",
   "message_no_dashboard": "Geen dashboard",
   "message_empty": "Geen tekst voor de melding",
-  "waste_back": "Tik om terug te gaan"
+  "waste_back": "Tik om terug te gaan",
+  "water_weekdays": "Gemiddeld per weekdag",
+  "water_weeks": "{n} weken",
+  "water_weeks_one": "1 week",
+  "water_per_day_avg": "gemiddeld per dag"
 }

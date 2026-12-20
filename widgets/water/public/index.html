@@ -48,7 +48,7 @@
     .bar.none i { background: rgba(127,127,127,.18); }
     .bar.today i { background: color-mix(in srgb, var(--a) 55%, transparent); }
     .bar small { font-size: 10.5px; opacity: .6; margin-top: 3px; }
-    .bar.today small { opacity: 1; font-weight: 700; }
+    .bar.today small, .bar.is-now small { opacity: 1; font-weight: 700; }
     .message { font-size: 13px; opacity: .75; line-height: 1.4; }
   </style>
 </head>
@@ -101,6 +101,25 @@
           + '<div class="big"><b>' + (today == null ? '–' : fmt(Math.round(today), 0)) + '</b><span>' + esc(Homey.__('water_l_today')) + '</span></div>'
           + '<div class="rows"><div><span>' + esc(Homey.__('water_meter')) + '</span><b>' + esc(fmt(m.value, 3)) + ' ' + esc(m.units || 'm³') + '</b></div>'
           + '<div><span>' + esc(Homey.__('water_yesterday')) + '</span><b>' + esc(y == null ? '–' : L(litres(m, y))) + '<svg viewBox="0 0 24 24">' + ICON.next + '</svg></b></div></div>';
+      } else if (state.side === 'weekdays') {
+        // the average per weekday over the last four weeks (Monday first); today's weekday marked
+        var wds = (state.daily && state.daily.weekdays) || [];
+        var avgs = wds.map(function (x) { return x && x.v != null ? litres(m, x.v) : null; });
+        var known = avgs.filter(function (v) { return v != null; });
+        var weeks = Math.max.apply(null, wds.map(function (x) { return (x && x.n) || 0; }).concat([0]));
+        var overall = known.length ? known.reduce(function (a, b) { return a + b; }, 0) / known.length : null;
+        var top = Math.max.apply(null, known.concat([1]));
+        var monday = new Date(2024, 0, 1); // a Monday, for the weekday names
+        var todayIndex = (new Date().getDay() + 6) % 7;
+        html += '<div class="head"><span class="back"><svg viewBox="0 0 24 24">' + ICON.back + '</svg></span><span class="who"><b>' + esc(Homey.__('water_weekdays')) + '</b></span>'
+          + '<span class="who" style="flex:none;text-align:right"><span>' + esc(weeks ? Homey.__(weeks === 1 ? 'water_weeks_one' : 'water_weeks').replace('{n}', weeks) : '') + '</span></span></div>'
+          + '<div class="sum"><b>' + esc(overall == null ? '–' : L(overall)) + '</b><span>' + esc(Homey.__('water_per_day_avg')) + '</span></div><div class="bars">'
+          + avgs.map(function (v, i) {
+            var day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+            var label = day.toLocaleDateString(lang(), { weekday: 'short' }).replace('.', '').slice(0, 2);
+            var h = v == null ? 2 : Math.max(2, Math.round(v / top * 70));
+            return '<div class="bar' + (v == null ? ' none' : '') + (i === todayIndex ? ' is-now' : '') + '"><em>' + (v == null ? '' : esc(fmt(Math.round(v), 0))) + '</em><i style="height:' + h + 'px"></i><small>' + esc(label) + '</small></div>';
+          }).join('') + '</div>';
       } else {
         // the six days before today and today; the total and the average of the whole days
         var list = days.slice(-(DAYS - 1)).map(function (x) { return { date: x.date, v: x.v == null ? null : litres(m, x.v) }; });
@@ -151,9 +170,10 @@
 
     document.addEventListener('click', function (e) {
       if (!e.target.closest('[data-flip]')) return;
-      state.side = state.side === 'today' ? 'days' : 'today';
+      // today → the last seven days → the average per weekday → today
+      state.side = state.side === 'today' ? 'days' : state.side === 'days' ? 'weekdays' : 'today';
       render();
-      if (state.side === 'days') loadDaily();
+      if (state.side !== 'today') loadDaily();
     });
 
     function onValues(batch) {

@@ -190,7 +190,7 @@ A card per robot vacuum, on Homey's standard values (on/off, battery), with extr
 
 - Choose a meter with a water reading (`meter_water`, such as a P1 meter like *Energie thuis*)
 - Today's use large in litres (the meter's own "today" value, else the reading minus where yesterday ended), the meter reading and yesterday's use; *running* when the meter rose in the last ten minutes
-- Tap: the six days before today and today as bars with the litres above each, the total and the average of the whole days; tap again to go back. Both sides have the same height
+- Tap: the six days before today and today as bars with the litres above each, the total and the average of the whole days; tap again: the average per weekday (Monday to Sunday) over the last four weeks; tap again to go back. Every side has the same height
 - The days come from Homey Insights (the last value of each day minus that of the day before): days before the meter was added stay empty
 
 ## Waste collection widget (v0.33)

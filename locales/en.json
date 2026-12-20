@@ -360,5 +360,9 @@
   "message_all_screens": "All screens",
   "message_no_dashboard": "No dashboard",
   "message_empty": "No text for the message",
-  "waste_back": "Tap to go back"
+  "waste_back": "Tap to go back",
+  "water_weekdays": "Average per weekday",
+  "water_weeks": "{n} weeks",
+  "water_weeks_one": "1 week",
+  "water_per_day_avg": "average per day"
 }
