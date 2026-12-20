@@ -740,10 +740,17 @@ class CompactWidgetsApp extends Homey.App {
           .catch(() => this.api.insights.getLogEntries({ uri: log.ownerUri || log.uri, id: log.ownerId || capabilityId, resolution: 'last14Days' }));
         const tz = this.homey.clock.getTimezone();
         const dayOf = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
-        // the last value of each day
+        // the last value of each day: hourly for two weeks, before that from the six-hourly values of a month
+        const coarse = await this.api.insights.getLogEntries({ id: log.id, resolution: 'last31Days' })
+          .catch(() => this.api.insights.getLogEntries({ uri: log.ownerUri || log.uri, id: log.ownerId || capabilityId, resolution: 'last31Days' }))
+          .catch(() => null);
         const last = {};
-        for (const e of (entries && entries.values) || []) {
-          if (e && e.v !== null && e.v !== undefined) last[dayOf(e.t)] = Number(e.v);
+        for (const list of [(coarse && coarse.values) || [], (entries && entries.values) || []]) {
+          const seen = {};
+          for (const e of list) {
+            if (e && e.v !== null && e.v !== undefined) seen[dayOf(e.t)] = Number(e.v);
+          }
+          Object.assign(last, seen);
         }
         const today = dayOf(Date.now());
         const out = [];
@@ -753,9 +760,20 @@ class CompactWidgetsApp extends Homey.App {
           const v = last[d] != null && last[prev] != null ? Math.max(0, last[d] - last[prev]) : null;
           out.push({ date: d, v: v == null ? null : Math.round(v * 100000) / 100000 });
         }
+        // the average per weekday (Monday first) over the whole days of the last four weeks
+        const sums = Array.from({ length: 7 }, () => ({ total: 0, n: 0 }));
+        for (let i = 28; i >= 1; i--) {
+          const d = dayOf(Date.now() - i * 86400000 + 3600000 * 2);
+          const prev = dayOf(Date.now() - (i + 1) * 86400000 + 3600000 * 2);
+          if (last[d] == null || last[prev] == null) continue;
+          const weekday = (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7;
+          sums[weekday].total += Math.max(0, last[d] - last[prev]);
+          sums[weekday].n += 1;
+        }
+        const weekdays = sums.map((x) => ({ v: x.n ? Math.round((x.total / x.n) * 100000) / 100000 : null, n: x.n }));
         // and where yesterday ended, so the page can work out today from the meter itself
         const y = dayOf(Date.now() - 86400000 + 3600000 * 2);
-        data = { days: out, today, endOfYesterday: last[y] ?? null };
+        data = { days: out, today, endOfYesterday: last[y] ?? null, weekdays };
       }
     } catch (err) {
       this.error(`Daily ${cacheKey}: ${err.message}`);
