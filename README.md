@@ -74,6 +74,7 @@ On a tablet with 4 dashboard columns, six gauges take about the height of one st
 - Thermostats with an on/off capability get a power button next to − / + (v0.10); a thermostat that is off shows "Off" and no heating colour
 - Plain on/off devices can be added too and are switched with a tap
 - Setting *Always show the controls of gates*: open and close stay under the gate without a tap; with *Always show gates large* they sit under the garage in one panel
+- Gate timer (v0.36): a *⏱ Open 5 min* button under gates opens the gate and closes it again after the minutes set in the widget setting *Gate timer (minutes)* (0 hides the button). While it runs the button counts down; tapping it again stops the timer and leaves the gate open. The app keeps the timer, so it also closes when no dashboard is open, and after a restart
 
 ## Flows widget (v0.5)
 

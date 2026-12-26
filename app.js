@@ -69,6 +69,9 @@ const FLUSH_MS = 300;
 const GATES_KEY = 'gates';
 const GATE_STATES = ['closed', 'opening', 'open', 'closing', 'stopped', 'unknown'];
 const DEFAULT_TRAVEL = 15; // seconds a gate takes from end to end, when not set
+// Gates opened with a timer from the widget: { [gateDeviceId]: closeAt (ms) }, kept so a restart still closes them
+const GATE_TIMERS_KEY = 'gateCloseTimers';
+const GATE_TIMER_MAX = 240; // minutes
 const VARIABLE_POLL_MS = 2000;
 // A gauge on a Logic variable (number) has this as its deviceId and the variable's id as its capability
 const LOGIC_DEVICE = 'logic';
@@ -104,6 +107,7 @@ class CompactWidgetsApp extends Homey.App {
     this.lastEnd = {}; // gate id -> 'closed' | 'open': the last end position, to tell opening from closing
     this.gateSnapshots = {}; // gate id -> the end switches' readings at the last update
     this.gateTimers = {};
+    this.gateCloseTimers = {}; // gate id -> timeout that closes it again
     this.variableValues = {}; // variable id -> value
 
     this.api = await HomeyAPI.createAppAPI({ homey: this.homey });
@@ -154,6 +158,7 @@ class CompactWidgetsApp extends Homey.App {
 
     this.queueSync();
     this.setupGates().catch((err) => this.error('gates', err));
+    this.restoreGateTimers();
     this.log('Compact Widgets initialized');
   }
 
@@ -263,7 +268,82 @@ class CompactWidgetsApp extends Homey.App {
 
   /** Gate states for the widgets, with the Homey's clock so they can tell how long a gate has been moving. */
   gatesPublic() {
-    return { now: Date.now(), gates: this.gates };
+    return { now: Date.now(), gates: this.gates, timers: this.gateTimerList() };
+  }
+
+  // ---- Gates opened with a timer: open now, close again by themselves ---------------------------------
+
+  gateTimerList() {
+    const list = this.homey.settings.get(GATE_TIMERS_KEY);
+    return list && typeof list === 'object' && !Array.isArray(list) ? list : {};
+  }
+
+  saveGateTimers(list) {
+    this.homey.settings.set(GATE_TIMERS_KEY, list);
+    this.homey.api.realtime('gates', this.gatesPublic());
+  }
+
+  /** Opens (open true) or closes a gate with whatever it has: a garage door, a cover, a switch or an impulse button. */
+  async gateCommand(deviceId, open) {
+    const device = await this.api.devices.getDevice({ id: deviceId });
+    const caps = device.capabilitiesObj || {};
+    const set = (capabilityId, value) => this.api.devices.setCapabilityValue({ deviceId, capabilityId, value });
+    if (caps.garagedoor_closed && caps.garagedoor_closed.setable !== false) return set('garagedoor_closed', !open);
+    if (caps.windowcoverings_state) return set('windowcoverings_state', open ? 'up' : 'down');
+    if (caps.windowcoverings_set) return set('windowcoverings_set', open ? 1 : 0);
+    if (caps.onoff) return set('onoff', !!open);
+    if (caps.button) {
+      // an impulse relay toggles: not pressed to close when the gate is known to be closed already
+      const known = this.gates[deviceId] && this.gates[deviceId].state;
+      if (!open && known === 'closed') return null;
+      if (open && known === 'open') return null;
+      return set('button', true);
+    }
+    throw new Error('Not a gate');
+  }
+
+  armGateTimer(deviceId, closeAt) {
+    if (this.gateCloseTimers[deviceId]) this.homey.clearTimeout(this.gateCloseTimers[deviceId]);
+    this.gateCloseTimers[deviceId] = this.homey.setTimeout(async () => {
+      delete this.gateCloseTimers[deviceId];
+      const list = { ...this.gateTimerList() };
+      if (list[deviceId] !== closeAt) return;
+      delete list[deviceId];
+      this.saveGateTimers(list);
+      try {
+        await this.gateCommand(deviceId, false);
+      } catch (err) {
+        this.error('gate timer close', err);
+      }
+    }, Math.max(0, closeAt - Date.now()));
+  }
+
+  /** After a restart: arm the timers again; one that ran out meanwhile closes its gate at once. */
+  restoreGateTimers() {
+    for (const [deviceId, closeAt] of Object.entries(this.gateTimerList())) {
+      if (Number.isFinite(closeAt)) this.armGateTimer(deviceId, closeAt);
+    }
+  }
+
+  /** From the widget: open the gate now and close it after the given minutes; minutes 0 stops a running timer. */
+  async setGateTimer({ deviceId, minutes }) {
+    if (!deviceId || typeof deviceId !== 'string') throw new Error('Not allowed');
+    const list = { ...this.gateTimerList() };
+    const min = Number(minutes);
+    if (!min) {
+      if (this.gateCloseTimers[deviceId]) this.homey.clearTimeout(this.gateCloseTimers[deviceId]);
+      delete this.gateCloseTimers[deviceId];
+      delete list[deviceId];
+      this.saveGateTimers(list);
+      return { closeAt: null };
+    }
+    if (!Number.isFinite(min) || min < 0 || min > GATE_TIMER_MAX) throw new Error('Not allowed');
+    await this.gateCommand(deviceId, true);
+    const closeAt = Date.now() + Math.round(min * 60000);
+    list[deviceId] = closeAt;
+    this.saveGateTimers(list);
+    this.armGateTimer(deviceId, closeAt);
+    return { closeAt };
   }
 
   /** Data for the settings page's Gates tab. */

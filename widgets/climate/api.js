@@ -10,6 +10,10 @@ module.exports = {
     return homey.app.setControlValue(body || {});
   },
 
+  async setGateTimer({ homey, body }) {
+    return homey.app.setGateTimer(body || {});
+  },
+
   async setIcon({ homey, body }) {
     return homey.app.setIcon(body || {});
   },
