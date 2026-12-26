@@ -51,6 +51,7 @@
     input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff;
       border: 2px solid rgba(0,0,0,.35); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
     .btn.label { font-size: 14px; gap: 6px; }
+    .btn.timer.on { background: rgba(217,138,28,.25); color: #d98a1c; font-weight: 600; }
     .icon.pic { background: none; width: calc(var(--icon) + 8px); height: calc(var(--icon) + 8px); border-radius: 0; margin: -4px 0; }
     .tile.on .icon.pic { background: none; color: var(--accent); }
     .icon.pic svg { width: 100%; height: 100%; }
@@ -106,7 +107,7 @@
     };
     var CI = window.CompactIcons;
     var DRAW = CI.DRAW, ICON_ORDER = CI.ICON_ORDER, GATES = CI.GATES, autoIcon = CI.autoIcon, iconSvg = CI.iconSvg;
-    var state = { devices: [], settings: {}, icons: {}, gates: {}, clockOffset: 0, open: null, ready: false, lastHeight: 0, language: undefined, hold: {}, timers: {} };
+    var state = { devices: [], settings: {}, icons: {}, gates: {}, gateTimers: {}, clockOffset: 0, open: null, ready: false, lastHeight: 0, language: undefined, hold: {}, timers: {} };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function dev(id) { return state.devices.find(function (d) { return d.id === id; }); }
@@ -460,6 +461,11 @@
         }
         if (has(d, 'button')) row += button(id, 'press', UI.press + esc(Homey.__('operate')), ' label');
         if (row) html += '<div class="row">' + row + '</div>';
+        // a gate with a timer: opens now and closes again by itself after the set minutes; tap again to stop the timer
+        if (timerMinutes() && isGateDevice(d)) {
+          var left = timerLeft(d.id);
+          html += '<div class="row">' + button(id, 'gtimer', '<span data-gatetimer="' + esc(id) + '">' + esc(timerLabel(left)) + '</span>', ' label timer' + (left != null ? ' on' : '')) + '</div>';
+        }
         if (has(d, 'windowcoverings_set')) {
           var pos = Number(c.windowcoverings_set) || 0;
           html += '<div class="ctl"><label>' + esc(Homey.__('position')) + '</label><input type="range" min="0" max="100" step="1" value="'
@@ -495,6 +501,7 @@
       });
       root.innerHTML = html + '</div>';
       animateGates();
+      tickTimers();
       finish();
     }
 
@@ -556,12 +563,51 @@
           el.style.opacity = '.5';
           setTimeout(function () { el.style.opacity = ''; }, 600);
           return send(d.id, 'button', true);
+        case 'gtimer': return gateTimer(d, el);
         case 'stop': return send(d.id, 'windowcoverings_state', 'idle');
         case 'up': case 'down':
           if (has(d, 'windowcoverings_state')) return setLocal(d, 'windowcoverings_state', a);
           return setLocal(d, 'windowcoverings_set', a === 'up' ? 1 : 0);
         default: return null;
       }
+    }
+
+    // ---- Gate timer: the app opens the gate and closes it again; here only the button and its countdown
+    function timerMinutes() {
+      var m = Number(state.settings.gateTimer);
+      if (state.settings.gateTimer == null || state.settings.gateTimer === '') m = 5;
+      return m > 0 ? Math.min(240, Math.round(m)) : 0;
+    }
+    function timerLeft(id) {
+      var at = state.gateTimers[id];
+      if (!at) return null;
+      var ms = at - (Date.now() - state.clockOffset);
+      return ms > 0 ? ms : 0;
+    }
+    function timerLabel(left) {
+      if (left == null) return '⏱ ' + Homey.__('gateTimerOpen').replace('{min}', timerMinutes());
+      var sec = Math.ceil(left / 1000);
+      var time = Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
+      return '⏱ ' + Homey.__('gateTimerCloses').replace('{time}', time) + ' · ' + Homey.__('gateTimerStop');
+    }
+    var countdown = null;
+    function tickTimers() {
+      var any = Object.keys(state.gateTimers).length > 0;
+      if (!any) { clearInterval(countdown); countdown = null; return; }
+      if (!countdown) countdown = setInterval(tickTimers, 1000);
+      document.querySelectorAll('[data-gatetimer]').forEach(function (el) {
+        el.textContent = timerLabel(timerLeft(el.getAttribute('data-gatetimer')));
+      });
+    }
+    function gateTimer(d, el) {
+      var running = timerLeft(d.id) != null;
+      el.style.opacity = '.5';
+      Homey.api('POST', '/gate-timer', { deviceId: d.id, minutes: running ? 0 : timerMinutes() })
+        .then(function (res) {
+          if (res && res.closeAt) state.gateTimers[d.id] = res.closeAt; else delete state.gateTimers[d.id];
+          render();
+        })
+        .catch(function (err) { console.error(err); el.style.opacity = ''; load(); });
     }
 
     function togglePanel(d) {
@@ -611,6 +657,7 @@
     function setGates(info) {
       if (!info) return;
       state.gates = info.gates || {};
+      state.gateTimers = info.timers || {};
       // The Homey's clock against this device's, so a moving gate's position is right on both.
       if (info.now) state.clockOffset = Date.now() - info.now;
     }

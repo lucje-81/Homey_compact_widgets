@@ -132,6 +132,22 @@
         "en": "Open and close (and stop or operate, where the gate has them) stay under the gate, without tapping it.",
         "nl": "Openen en sluiten (en stoppen of bedienen, als de poort dat heeft) blijven onder de poort staan, zonder erop te tikken."
       }
+    },
+    {
+      "id": "gateTimer",
+      "type": "number",
+      "value": 5,
+      "min": 0,
+      "max": 240,
+      "step": 1,
+      "title": {
+        "en": "Gate timer (minutes)",
+        "nl": "Timer voor poorten (minuten)"
+      },
+      "hint": {
+        "en": "Adds a timer button to gates: it opens the gate and closes it again after this many minutes. Tap it again to stop the timer (the gate stays open). 0 hides the button.",
+        "nl": "Voegt bij poorten een timerknop toe: die opent de poort en sluit ze na zoveel minuten weer. Nog eens tikken stopt de timer (de poort blijft open). 0 verbergt de knop."
+      }
     }
   ],
   "api": {
@@ -146,6 +162,10 @@
     "setIcon": {
       "method": "POST",
       "path": "/icon"
+    },
+    "setGateTimer": {
+      "method": "POST",
+      "path": "/gate-timer"
     }
   }
 }

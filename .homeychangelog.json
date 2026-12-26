@@ -1,4 +1,8 @@
 {
+  "0.36.0": {
+    "en": "Gates: a timer button that opens the gate and closes it again after a set number of minutes.",
+    "nl": "Poorten: een timerknop die de poort opent en na een ingesteld aantal minuten weer sluit."
+  },
   "0.35.4": {
     "en": "Water: a History button next to today's use.",
     "nl": "Water: een knop Historiek naast het verbruik van vandaag."
