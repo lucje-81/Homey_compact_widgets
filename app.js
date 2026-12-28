@@ -72,6 +72,7 @@ const DEFAULT_TRAVEL = 15; // seconds a gate takes from end to end, when not set
 // Gates opened with a timer from the widget: { [gateDeviceId]: closeAt (ms) }, kept so a restart still closes them
 const GATE_TIMERS_KEY = 'gateCloseTimers';
 const GATE_TIMER_MAX = 240; // minutes
+const GATE_COMMAND_CAPS = ['garagedoor_closed', 'windowcoverings_state', 'windowcoverings_set', 'onoff'];
 const VARIABLE_POLL_MS = 2000;
 // A gauge on a Logic variable (number) has this as its deviceId and the variable's id as its capability
 const LOGIC_DEVICE = 'logic';
@@ -177,6 +178,15 @@ class CompactWidgetsApp extends Homey.App {
       if (gate.closedSensor) this.gateKeys.add(`${gate.closedSensor}|alarm_contact`);
       if (gate.openSensor) this.gateKeys.add(`${gate.openSensor}|alarm_contact`);
     }
+    // the gate's own open/close capability too: a command starts the movement at once, even when an end switch is late
+    for (const id of Object.keys(config)) {
+      try {
+        const device = await this.api.devices.getDevice({ id });
+        for (const cap of GATE_COMMAND_CAPS) if (device.capabilitiesObj && device.capabilitiesObj[cap]) this.gateKeys.add(`${id}|${cap}`);
+      } catch (err) {
+        // gate device gone: only its switches then
+      }
+    }
     for (const id of Object.keys(this.gates)) if (!config[id]) delete this.gates[id];
     await this.queueSync();
     const variables = Object.values(config).map((gate) => gate.variable).filter(Boolean);
@@ -266,6 +276,31 @@ class CompactWidgetsApp extends Homey.App {
     if (!quiet) this.homey.api.realtime('gates', this.gatesPublic());
   }
 
+  /**
+   * The gate got an open or close command (from a widget, a flow, a remote or the timer): it starts moving now, without
+   * waiting for an end switch to let go, which can be late or missed. The end switches still set the end position;
+   * when none confirms it within the travel time, the gate is taken to have reached the end it was sent to.
+   */
+  gateCommanded(id, open) {
+    const gate = this.gateConfig()[id];
+    if (!gate || gate.variable) return;
+    const travel = Number(gate.travel) > 0 ? Number(gate.travel) : DEFAULT_TRAVEL;
+    const moving = open ? 'opening' : 'closing';
+    const end = open ? 'open' : 'closed';
+    const current = this.gates[id];
+    if (current && (current.state === moving || current.state === end)) return;
+    this.lastEnd[id] = open ? 'closed' : 'open';
+    this.gates[id] = { state: moving, text: null, since: Date.now(), travel };
+    if (this.gateTimers[id]) this.homey.clearTimeout(this.gateTimers[id]);
+    this.gateTimers[id] = this.homey.setTimeout(() => {
+      if (!this.gates[id] || this.gates[id].state !== moving) return;
+      this.lastEnd[id] = end;
+      this.gates[id] = { ...this.gates[id], state: end, since: Date.now() };
+      this.homey.api.realtime('gates', this.gatesPublic());
+    }, travel * 1000);
+    this.homey.api.realtime('gates', this.gatesPublic());
+  }
+
   /** Gate states for the widgets, with the Homey's clock so they can tell how long a gate has been moving. */
   gatesPublic() {
     return { now: Date.now(), gates: this.gates, timers: this.gateTimerList() };
@@ -288,10 +323,11 @@ class CompactWidgetsApp extends Homey.App {
     const device = await this.api.devices.getDevice({ id: deviceId });
     const caps = device.capabilitiesObj || {};
     const set = (capabilityId, value) => this.api.devices.setCapabilityValue({ deviceId, capabilityId, value });
-    if (caps.garagedoor_closed && caps.garagedoor_closed.setable !== false) return set('garagedoor_closed', !open);
-    if (caps.windowcoverings_state) return set('windowcoverings_state', open ? 'up' : 'down');
-    if (caps.windowcoverings_set) return set('windowcoverings_set', open ? 1 : 0);
-    if (caps.onoff) return set('onoff', !!open);
+    const sent = (p) => p.then((r) => { this.gateCommanded(deviceId, open); return r; });
+    if (caps.garagedoor_closed && caps.garagedoor_closed.setable !== false) return sent(set('garagedoor_closed', !open));
+    if (caps.windowcoverings_state) return sent(set('windowcoverings_state', open ? 'up' : 'down'));
+    if (caps.windowcoverings_set) return sent(set('windowcoverings_set', open ? 1 : 0));
+    if (caps.onoff) return sent(set('onoff', !!open));
     if (caps.button) {
       // an impulse relay toggles: not pressed to close when the gate is known to be closed already
       const known = this.gates[deviceId] && this.gates[deviceId].state;
@@ -481,7 +517,15 @@ class CompactWidgetsApp extends Homey.App {
     this.values[key] = value;
     if (this.linkedVars && this.linkedVars[key]) this.writeLinked(key, value).catch(() => {});
     this.trackRun(key, value);
-    if (this.gateKeys.has(key)) {
+    if (this.gateKeys.has(key) && this.gateConfig()[key.split('|')[0]]) {
+      const [gateId, cap] = key.split('|');
+      let open = null;
+      if (cap === 'garagedoor_closed') open = value === false ? true : value === true ? false : null;
+      else if (cap === 'windowcoverings_state') open = value === 'up' ? true : value === 'down' ? false : null;
+      else if (cap === 'windowcoverings_set') open = typeof value === 'number' ? value > 0.5 : null;
+      else if (cap === 'onoff') open = typeof value === 'boolean' ? value : null;
+      if (open !== null) this.gateCommanded(gateId, open);
+    } else if (this.gateKeys.has(key)) {
       const sensorId = key.split('|')[0];
       for (const [gateId, gate] of Object.entries(this.gateConfig())) {
         if (gate.closedSensor === sensorId || gate.openSensor === sensorId) this.updateGate(gateId);
