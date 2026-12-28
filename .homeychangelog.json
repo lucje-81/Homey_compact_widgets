@@ -1,4 +1,8 @@
 {
+  "0.36.3": {
+    "en": "Gates: the animation and progress bar start as soon as the gate gets an open or close command, also when an end switch reports late.",
+    "nl": "Poorten: animatie en voortgangsbalk starten zodra de poort een open- of sluitcommando krijgt, ook als een eindcontact laat meldt."
+  },
   "0.36.2": {
     "en": "Gates: the progress bar takes the place of the state line, so the widget keeps its size while the gate moves.",
     "nl": "Poorten: de voortgangsbalk komt in de plaats van de statusregel, zodat de widget even groot blijft terwijl de poort beweegt."
