@@ -563,7 +563,7 @@
           el.style.opacity = '.5';
           setTimeout(function () { el.style.opacity = ''; }, 600);
           return send(d.id, 'button', true);
-        case 'gtimer': return gateTimer(d, el);
+        case 'gtimer': return toggleGateTimer(d, el);
         case 'stop': return send(d.id, 'windowcoverings_state', 'idle');
         case 'up': case 'down':
           if (has(d, 'windowcoverings_state')) return setLocal(d, 'windowcoverings_state', a);
@@ -599,7 +599,7 @@
         el.textContent = timerLabel(timerLeft(el.getAttribute('data-gatetimer')));
       });
     }
-    function gateTimer(d, el) {
+    function toggleGateTimer(d, el) {
       var running = timerLeft(d.id) != null;
       el.style.opacity = '.5';
       Homey.api('POST', '/gate-timer', { deviceId: d.id, minutes: running ? 0 : timerMinutes() })
