@@ -1,4 +1,8 @@
 {
+  "0.36.1": {
+    "en": "Gates: the timer button now works.",
+    "nl": "Poorten: de timerknop werkt nu."
+  },
   "0.36.0": {
     "en": "Gates: a timer button that opens the gate and closes it again after a set number of minutes.",
     "nl": "Poorten: een timerknop die de poort opent en na een ingesteld aantal minuten weer sluit."
