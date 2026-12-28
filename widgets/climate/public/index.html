@@ -76,9 +76,12 @@
     .gpill.stopped { --g: #e0433f; }
     .gpill.opening i, .gpill.closing i { animation: gdot 1s ease-in-out infinite; animation-delay: var(--t, 0s); }
     @keyframes gdot { 50% { opacity: .3; } }
+    .gstatus { height: 34px; display: flex; flex-direction: column; justify-content: center; }
+    .gmove { display: flex; flex-direction: column; gap: 6px; }
+    .gbar-now b { font-weight: 700; color: #3a7bd5; opacity: 1; }
     .gbar { position: relative; height: 6px; border-radius: 3px; background: rgba(127,127,127,.2); overflow: hidden; margin: 0 6px; }
     .gbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #3a7bd5; }
-    .gbar-meta { display: flex; justify-content: space-between; font-size: 10.5px; opacity: .65; margin: -3px 6px 0; font-variant-numeric: tabular-nums; }
+    .gbar-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; opacity: .8; margin: 0 6px; font-variant-numeric: tabular-nums; }
     .gate-lamp { animation: glamp .9s steps(1, end) infinite; animation-delay: var(--t, 0s); }
     @keyframes glamp { 0% { opacity: 1; } 50% { opacity: .12; } }
     .xmas-bulb { animation: xbulb 2.2s ease-in-out infinite; }
@@ -298,13 +301,18 @@
       var gp = gateOpenness(g);
       var moving = gateMoving(g);
       var st = g ? g.state : 'unknown';
-      var html = '<div class="gatebig"><div class="scene" data-gatebig="' + esc(d.id) + '">' + bigGate(bigIcon(d), gp == null ? 0 : gp, moving, st) + '</div>'
-        + '<div class="gstate"><span class="gname">' + esc(d.name) + '</span><span class="gpill ' + esc(st) + '" style="--t:' + (-((Date.now() / 1000) % 36000).toFixed(2)) + 's"><i></i>' + esc(gateText(g)) + '</span></div>';
+      var html = '<div class="gatebig"><div class="scene" data-gatebig="' + esc(d.id) + '">' + bigGate(bigIcon(d), gp == null ? 0 : gp, moving, st) + '</div>';
+      // one status area of a fixed height: the name and state at rest, the progress bar in their place while it moves,
+      // so the widget keeps its size when the gate starts or stops
+      html += '<div class="gstatus">';
       if (moving) {
         var pct = Math.round((gp || 0) * 100);
-        html += '<div class="gbar"><i data-gatebar="' + esc(d.id) + '" style="width:' + pct + '%"></i></div>'
-          + '<div class="gbar-meta"><span>' + esc(Homey.__('gate_bar_closed')) + '</span><span data-gatepct="' + esc(d.id) + '">' + pct + '% ' + esc(Homey.__('gate_bar_pct')) + '</span><span>' + esc(Homey.__('gate_bar_open')) + '</span></div>';
+        html += '<div class="gmove"><div class="gbar"><i data-gatebar="' + esc(d.id) + '" style="width:' + pct + '%"></i></div>'
+          + '<div class="gbar-meta"><span>' + esc(Homey.__('gate_bar_closed')) + '</span><span class="gbar-now"><b>' + esc(gateText(g)) + '</b> · <span data-gatepct="' + esc(d.id) + '">' + pct + '% ' + esc(Homey.__('gate_bar_pct')) + '</span></span><span>' + esc(Homey.__('gate_bar_open')) + '</span></div></div>';
+      } else {
+        html += '<div class="gstate"><span class="gname">' + esc(d.name) + '</span><span class="gpill ' + esc(st) + '" style="--t:' + (-((Date.now() / 1000) % 36000).toFixed(2)) + 's"><i></i>' + esc(gateText(g)) + '</span></div>';
       }
+      html += '</div>';
       return html + '</div>';
     }
     function alwaysBig(d) { return state.settings.bigGate === true && !!gateOf(d); }

@@ -1,4 +1,8 @@
 {
+  "0.36.2": {
+    "en": "Gates: the progress bar takes the place of the state line, so the widget keeps its size while the gate moves.",
+    "nl": "Poorten: de voortgangsbalk komt in de plaats van de statusregel, zodat de widget even groot blijft terwijl de poort beweegt."
+  },
   "0.36.1": {
     "en": "Gates: the timer button now works.",
     "nl": "Poorten: de timerknop werkt nu."
